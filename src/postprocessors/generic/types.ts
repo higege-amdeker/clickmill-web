@@ -1,3 +1,5 @@
+import type { Toolpath, ToolpathCoordinate } from '../../domain/models/Toolpath'
+
 /**
  * Formatting and optional spindle settings for a generic postprocessor.
  * Controller support and spindle approval must be checked before use.
@@ -26,6 +28,8 @@ export interface PostprocessorIssue {
   readonly code: string
   readonly message: string
   readonly field?: string
+  readonly moveIndex?: number
+  readonly position?: ToolpathCoordinate
 }
 
 export type PostprocessorResult =
@@ -41,5 +45,4 @@ export type PostprocessorResult =
       readonly ncText?: never
       readonly fileName?: never
     }
-import type { Toolpath } from '../../domain/models/Toolpath'
 
