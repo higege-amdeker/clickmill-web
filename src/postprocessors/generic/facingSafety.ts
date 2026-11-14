@@ -1,9 +1,31 @@
 import type { FacingParameters } from '../../domain/models/FacingParameters'
 import type { ToolpathCoordinate } from '../../domain/models/Toolpath'
+import { formatCoordinate } from './formatNumber'
 
 interface FacingSegmentIssue {
   readonly code: string
   readonly message: string
+}
+
+/**
+ * Compare the emitted thousandths with the input's shortest round-trip
+ * decimal representation, without binary subtraction or an epsilon.
+ */
+export function quantizedStepoverExceeded(
+  startY: number,
+  endY: number,
+  stepover: number,
+): boolean {
+  const start = BigInt(formatCoordinate(startY).replace('.', ''))
+  const end = BigInt(formatCoordinate(endY).replace('.', ''))
+  const distance = start > end ? start - end : end - start
+  const [mantissa, exponentText = '0'] = stepover.toString().split('e')
+  const [whole, fraction = ''] = mantissa.split('.')
+  const digits = BigInt(whole + fraction)
+  const scale = fraction.length - Number(exponentText)
+  return scale >= 0
+    ? distance * 10n ** BigInt(scale) > digits * 1000n
+    : distance > digits * 1000n * 10n ** BigInt(-scale)
 }
 
 /** Facing-specific geometry checks, separate from generic movement checks. */

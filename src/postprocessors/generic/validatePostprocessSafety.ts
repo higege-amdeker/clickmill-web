@@ -1,7 +1,7 @@
 import type { ToolpathCoordinate, ToolpathMove } from '../../domain/models/Toolpath'
 import { validateFacing } from '../../domain/validation/validateFacing'
 import { formatCoordinate, formatFeed } from './formatNumber'
-import { validateFacingLinearSegment } from './facingSafety'
+import { quantizedStepoverExceeded, validateFacingLinearSegment } from './facingSafety'
 import type { PostprocessorIssue } from './types'
 import type {
   PostprocessSafetyContext,
@@ -163,6 +163,10 @@ function validateSegment(
   } else if (move.kind === 'linear') {
     for (const facingIssue of validateFacingLinearSegment(start, end, parameters)) {
       issue(issues, `${prefix}${facingIssue.code}`, facingIssue.message, index, end)
+    }
+    if (quantized && start.z < 0 && end.z < 0 && start.y !== end.y &&
+      quantizedStepoverExceeded(start.y, end.y, parameters.stepover)) {
+      issue(issues, 'quantized-stepover-exceeded', 'Rounded Y cutting transition exceeds the specified stepover.', index, end)
     }
   } else {
     issue(issues, 'move-kind-invalid', 'Unknown motion kind.', index, end)
