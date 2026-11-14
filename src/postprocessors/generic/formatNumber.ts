@@ -10,6 +10,8 @@ function formatFixed(value: number): string {
 
 /**
  * Formats a coordinate in millimeters without validating motion safety.
+ * Number.toFixed rounds the binary input to the nearest thousandth, with exact
+ * ties away from zero. The returned value must be revalidated after rounding.
  */
 export function formatCoordinate(value: number): string {
   return formatFixed(value)
@@ -29,4 +31,12 @@ export function formatFeed(value: number): string {
   }
 
   return formatted
+}
+
+export function formatSpindleSpeed(value: number): string {
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new RangeError('Spindle speed must be a positive safe integer.')
+  }
+
+  return String(value)
 }
