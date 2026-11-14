@@ -6,6 +6,6 @@ export default defineConfig({
   base: '/clickmill-web/',
   test: {
     environment: 'node',
-    include: ['tests/**/*.test.ts'],
+    include: ['tests/**/*.test.{ts,tsx}'],
   },
 });
