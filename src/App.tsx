@@ -136,8 +136,6 @@ function App() {
       </div>
       <details className="panel">
       <summary>工具経路・NC生成の設定</summary>
-      <p>工具経路やNCの生成には加工条件の入力が必要です。主軸指令はチェックのON/OFFだけで指定します。制御装置の指令対応、機械の開始位置・機械限界・治具との干渉・開始時の移動は検証しません。安全高さと退避高さは実機の安全性を保証しません。</p>
-      <p>工具経路に画面処理上限はありません。大きな加工条件では、生成やプレビューに時間がかかり、ブラウザーのメモリを多く使用する場合があります。</p>
       <section className="panel" aria-labelledby="tool-conditions-heading">
         <h2 id="tool-conditions-heading">工具・切削条件</h2>
         <div className="field-grid">
