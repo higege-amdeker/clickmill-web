@@ -3,7 +3,7 @@ import { emptyFacingForm, facingFields, validateFacingForm } from './features/fa
 import type { FacingField, FacingFieldErrors, FacingFormValues } from './features/facing/facingForm'
 import { createFacingPlan } from './features/facing/planning'
 import type { FacingPlan } from './features/facing/planning'
-import { FacingAreaPreview, ToolpathPreview } from './features/facing/ToolpathPreview'
+import { FacingPreview } from './features/facing/FacingPreview'
 import { emptyPostprocessForm, generateNc } from './features/facing/postprocessForm'
 import type { PostprocessForm } from './features/facing/postprocessForm'
 import { PostprocessSettings } from './features/facing/PostprocessSettings'
@@ -133,7 +133,7 @@ function App() {
           ))}
         </div>
       </section>
-      <section className="panel"><h2>加工範囲プレビュー</h2><FacingAreaPreview values={values} /></section>
+      <section className="panel"><h2>プレビュー</h2><FacingPreview values={values} plan={plan?.value ?? null} /></section>
       </div>
       <details className="panel">
       <summary>工具経路・NC生成の設定</summary>
@@ -154,7 +154,6 @@ function App() {
         </div>
       </section>
       <PostprocessSettings value={settings} onChange={(value) => { setSettings(value); invalidate(false) }} />
-      <section className="panel"><h2>工具経路プレビュー</h2><ToolpathPreview plan={plan?.value ?? null} /></section>
       <section className="panel"><h2>生成</h2>
         {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
         <button type="button" onClick={generate}>工具経路生成</button>

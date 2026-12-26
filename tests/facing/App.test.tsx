@@ -55,13 +55,13 @@ describe('面出し画面の統合', () => {
     fill('ワーク幅（mm）', '20')
     fill('ワーク長さ（mm）', '10')
     fill('総切込み深さ（mm）', '2')
-    expect(screen.getByRole('img', { name: '加工範囲プレビュー' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: 'プレビュー' })).toBeTruthy()
     expect(screen.getByText('幅：20 mm / 長さ：10 mm / 深さ：2 mm')).toBeTruthy()
     fill('ワーク幅（mm）', '0')
-    expect(screen.queryByRole('img', { name: '加工範囲プレビュー' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'プレビュー' })).toBeNull()
     expect(screen.getByText(/幅・長さ・深さに0より大きい数値/)).toBeTruthy()
     fill('ワーク幅（mm）', 'Infinity')
-    expect(screen.queryByRole('img', { name: '加工範囲プレビュー' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'プレビュー' })).toBeNull()
   })
 
   it('UI-001〜003,005: 11項目を表示し、空欄・不正値を拒否する', () => {
@@ -72,6 +72,10 @@ describe('面出し画面の統合', () => {
     expect(screen.queryByText('G21 に対応')).toBeNull()
     expect(screen.getByText(/開始時の移動は検証しません/)).toBeTruthy()
     expect(screen.queryByText('初期位置')).toBeNull()
+    const previewHeading = screen.getByRole('heading', { name: 'プレビュー' })
+    expect(previewHeading.closest('section')?.parentElement?.classList.contains('columns')).toBe(true)
+    expect(screen.queryByRole('heading', { name: '加工範囲プレビュー' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: '工具経路プレビュー' })).toBeNull()
     for (const label of [
       'ワーク幅（mm）', 'ワーク長さ（mm）', '工具径（mm）', 'ピックフィード（mm）', '総切込み深さ（mm）',
       '1回の最大切込み（mm）', '安全高さ（mm）', '退避高さ（mm）', 'XY切削送り（mm/min）',
@@ -83,13 +87,15 @@ describe('面出し画面の統合', () => {
     expect(screen.getByLabelText('ワーク幅（mm）').getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByLabelText('ワーク長さ（mm）').getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByLabelText('工具径（mm）').getAttribute('aria-invalid')).toBe('true')
-    expect(screen.queryByRole('img', { name: '工具経路XYプレビュー' })).toBeNull()
+    expect(screen.queryByRole('img', { name: 'プレビュー' })).toBeNull()
   })
 
   it('UI-004,006〜009: 実際の経路を作り、XYと深さを表示する', () => {
     render(<App />)
     preparePlan()
-    const svg = screen.getByRole('img', { name: '工具経路XYプレビュー' })
+    const svg = screen.getByRole('img', { name: 'プレビュー' })
+    const previewSection = screen.getByRole('heading', { name: 'プレビュー' }).closest('section')
+    expect(previewSection?.querySelector('svg')).toBe(svg)
     expect(svg.querySelector('rect.stock')).not.toBeNull()
     expect(svg.querySelectorAll('line.rapid').length).toBeGreaterThan(0)
     expect(svg.querySelectorAll('line.linear').length).toBeGreaterThan(0)
