@@ -32,16 +32,26 @@ export function ToolpathPreview({ plan }: { readonly plan: FacingPlan | null }) 
 
   const { parameters, toolpath, initialPosition } = plan
   const radius = parameters.toolDiameter / 2
-  const xs = [-radius, parameters.width + radius, initialPosition.x, ...toolpath.moves.map((move) => move.x)]
-  const ys = [-radius, parameters.height + radius, initialPosition.y, ...toolpath.moves.map((move) => move.y)]
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const minY = Math.min(...ys)
-  const maxY = Math.max(...ys)
+  let minX = Math.min(-radius, parameters.width + radius, initialPosition.x)
+  let maxX = Math.max(-radius, parameters.width + radius, initialPosition.x)
+  let minY = Math.min(-radius, parameters.height + radius, initialPosition.y)
+  let maxY = Math.max(-radius, parameters.height + radius, initialPosition.y)
+  const depthSet = new Set<number>()
+  for (const move of toolpath.moves) {
+    minX = Math.min(minX, move.x)
+    maxX = Math.max(maxX, move.x)
+    minY = Math.min(minY, move.y)
+    maxY = Math.max(maxY, move.y)
+    if (move.kind === 'linear' && move.z < 0) depthSet.add(move.z)
+  }
   const padding = Math.max(maxX - minX, maxY - minY) * 0.05
   const viewBox = [minX - padding, -maxY - padding, maxX - minX + 2 * padding, maxY - minY + 2 * padding]
   const drawable = viewBox.every(Number.isFinite) && viewBox[2] > 0 && viewBox[3] > 0
-  const depths = [...new Set(toolpath.moves.filter((move) => move.kind === 'linear' && move.z < 0).map((move) => move.z))]
+  const depths = [...depthSet]
+  const maximumDepth = depths.reduce<number | null>(
+    (current, depth) => current === null ? depth : Math.min(current, depth),
+    null,
+  )
 
   return (
     <>
@@ -59,7 +69,7 @@ export function ToolpathPreview({ plan }: { readonly plan: FacingPlan | null }) 
       <p><span className="legend-rapid">破線：早送り</span> / <span className="legend-linear">実線：切削送り</span> / ○：XY原点</p>
       <h3>Z方向（Z0：ワーク上面）</h3>
       <p>加工深さ：{depths.length ? depths.map((depth) => `${depth} mm`).join('、') : 'なし'}</p>
-      <p>最大加工深さ：{depths.length ? `${Math.min(...depths)} mm` : 'なし'} / 安全高さ：{parameters.safeZ} mm / 退避高さ：{parameters.retractZ} mm</p>
+      <p>最大加工深さ：{maximumDepth === null ? 'なし' : `${maximumDepth} mm`} / 安全高さ：{parameters.safeZ} mm / 退避高さ：{parameters.retractZ} mm</p>
     </>
   )
 }

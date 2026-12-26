@@ -1,5 +1,4 @@
 import { generateFacingToolpath } from '../../domain/facing/generateFacingToolpath'
-import type { FacingLimits } from '../../domain/facing/facingLimits'
 import type { FacingParameters } from '../../domain/models/FacingParameters'
 import type { Toolpath, ToolpathCoordinate } from '../../domain/models/Toolpath'
 
@@ -30,8 +29,6 @@ const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 const numberFromText = (text: string): number =>
   decimal.test(text.trim()) ? Number(text) : NaN
 
-const screenLimits: FacingLimits = { maxScanlines: 2000, maxDepthPasses: 1000, maxMoves: 10000 }
-
 export function createFacingPlan(parameters: FacingParameters, form: PlanningForm): PlanningResult {
   const initialPosition = {
     x: numberFromText(form.initialX), y: numberFromText(form.initialY), z: numberFromText(form.initialZ),
@@ -44,14 +41,8 @@ export function createFacingPlan(parameters: FacingParameters, form: PlanningFor
 
   const result = generateFacingToolpath(parameters, {
     initialState: { ...initialPosition, accessVerified: form.accessVerified },
-    limits: screenLimits,
   })
-  if (!result.ok) return {
-    ok: false,
-    errors: result.errors.map((error) => error.code === 'resource-limit-exceeded'
-      ? '工具経路が画面処理上限（走査線2000、深さパス1000、移動10000）を超えています。'
-      : error.message),
-  }
+  if (!result.ok) return { ok: false, errors: result.errors.map((error) => error.message) }
   if (!result.toolpath.moves.every((move) => Number.isFinite(move.x) && Number.isFinite(move.y) && Number.isFinite(move.z))) {
     return { ok: false, errors: ['生成された工具経路の座標を表示できません。'] }
   }

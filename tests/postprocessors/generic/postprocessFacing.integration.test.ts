@@ -15,7 +15,6 @@ function fixture(): GenericFacingPostprocessorInput {
   const initialPosition = { x: 0, y: 0, z: 10 }
   const generated = generateFacingToolpath(parameters, {
     initialState: { ...initialPosition, accessVerified: true },
-    limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
   })
   if (!generated.ok) throw new Error('Facing fixture generation failed.')
   return {
@@ -212,7 +211,6 @@ describe('facing generator to generic postprocessor integration', () => {
     const changed = { ...value.parameters, stepover: 2.0004 }
     const generated = generateFacingToolpath(changed, {
       initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-      limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
     })
     if (!generated.ok) throw new Error('Facing fixture generation failed.')
     expectFailure({ ...value, parameters: changed, toolpath: generated.toolpath }, 'quantized-stepover-exceeded')
@@ -223,7 +221,6 @@ describe('facing generator to generic postprocessor integration', () => {
     const changed = { ...value.parameters, stepover: 0.3 }
     const generated = generateFacingToolpath(changed, {
       initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-      limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
     })
     if (!generated.ok) throw new Error('Facing fixture generation failed.')
     expect(postprocessFacing({ ...value, parameters: changed, toolpath: generated.toolpath }).ok).toBe(true)

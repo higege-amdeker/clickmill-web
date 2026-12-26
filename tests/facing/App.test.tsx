@@ -89,9 +89,6 @@ describe('面出し画面の統合', () => {
   it('UI-004,006〜009: 実際の経路を作り、XYと深さを表示する', () => {
     render(<App />)
     preparePlan()
-    expect(screen.queryByLabelText('走査線上限（最大2000）')).toBeNull()
-    expect(screen.queryByLabelText('深さパス上限（最大1000）')).toBeNull()
-    expect(screen.queryByLabelText('移動数上限（最大10000）')).toBeNull()
     const svg = screen.getByRole('img', { name: '工具経路XYプレビュー' })
     expect(svg.querySelector('rect.stock')).not.toBeNull()
     expect(svg.querySelectorAll('line.rapid').length).toBeGreaterThan(0)

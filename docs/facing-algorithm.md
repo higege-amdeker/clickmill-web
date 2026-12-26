@@ -8,7 +8,7 @@ Rectangular stock `[0,W] × [0,L]`, flat end mill diameter `D`, top surface Z0, 
 - `S <= D`, `depth <= T`, `safeZ >= retractZ > 0`; all finite.
 - `setup.externalTravelVerified === true` AND verified free-space/corridors for negative XY, entry plunge, raster and retraction. User confirmation is not physical proof; keep warning in UI.
 - Machine coordinate limits, fixture dimensions and safe initial tool state cannot be inferred. For preview/generic export, require explicit `initialState` (known XYZ and valid safe corridor), or block motion generation. Do not invent an initial G0 Z move from an unknown position.
-- Cap generated rows, depth passes and motion commands by explicit configurable limits to prevent browser hangs. Reject excessively large or unrepresentable values; never silently truncate.
+- Generate all rows, depth passes and motion commands for valid, representable geometry. There are no application processing caps; large paths can consume substantial browser time and memory, and paths that cannot be represented are rejected rather than truncated.
 
 ## Geometry
 `r=D/2`; `xMin=-r`, `xMax=W+r`, `yMin=-r`, `yMax=L+r`.

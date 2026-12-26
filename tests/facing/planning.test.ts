@@ -10,7 +10,7 @@ const planning = {
 }
 
 describe('facing planning', () => {
-  it('uses the real generator without requiring resource limit inputs', () => {
+  it('uses the real generator without requiring processing limit inputs', () => {
     const result = createFacingPlan(parameters, planning)
     expect(result.ok).toBe(true)
     if (result.ok) expect(result.plan.toolpath.moves).toHaveLength(55)
@@ -21,13 +21,13 @@ describe('facing planning', () => {
   })
 
   it.each([
-    [{ height: 1995, stepover: 1, depth: 1 }, { height: 1996, stepover: 1, depth: 1 }],
-    [{ height: 1, stepover: 4, depth: 1000 }, { height: 1, stepover: 4, depth: 1001 }],
-    [{ height: 8, depth: 624 }, { height: 8, depth: 625 }],
-  ])('enforces internal scanline, depth pass and move limits', (allowed, exceeded) => {
-    expect(createFacingPlan({ ...parameters, ...allowed }, planning).ok).toBe(true)
-    const result = createFacingPlan({ ...parameters, ...exceeded }, planning)
-    expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.errors[0]).toContain('画面処理上限')
+    { height: 2000, stepover: 1, depth: 3, stepdown: 1 },
+    { height: 5, stepover: 4, depth: 1001, stepdown: 1 },
+    { height: 400, stepover: 4, depth: 100, stepdown: 1 },
+  ])('generates paths beyond the former screen-processing limits: %o', (overrides) => {
+    const result = createFacingPlan({ ...parameters, ...overrides }, planning)
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('Expected toolpath generation to succeed.')
+    expect(result.plan.toolpath.moves.length).toBeGreaterThan(10000)
   })
 })

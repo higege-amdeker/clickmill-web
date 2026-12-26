@@ -2,24 +2,14 @@ import type { FacingParameters } from '../models/FacingParameters'
 import type { Toolpath, ToolpathMove } from '../models/Toolpath'
 import type { ValidationError } from '../models/ValidationResult'
 import { validateFacing } from '../validation/validateFacing'
-import {
-  isValidFacingLimits,
-  type FacingGenerationOptions,
-  type FacingInitialState,
-} from './facingLimits'
-import {
-  calculateFacingGeometry,
-  estimateFacingGeometry,
-  type FacingGeometry,
-} from './facingGeometry'
+import type { FacingGenerationOptions, FacingInitialState } from './facingGenerationOptions'
+import { calculateFacingGeometry, type FacingGeometry } from './facingGeometry'
 
 export interface FacingGenerationError {
   readonly code:
     | 'invalid-parameters'
     | 'invalid-initial-state'
     | 'initial-access-unverified'
-    | 'invalid-limits'
-    | 'resource-limit-exceeded'
     | 'geometry-unrepresentable'
   readonly message: string
   readonly validationErrors?: readonly ValidationError[]
@@ -71,18 +61,6 @@ export function generateFacingToolpath(
     }
   }
 
-  if (!isValidFacingLimits(options.limits)) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'invalid-limits',
-          message: 'Facing resource limits must be positive safe integers.',
-        },
-      ],
-    }
-  }
-
   if (invalidInitialState(options.initialState)) {
     return {
       ok: false,
@@ -114,35 +92,6 @@ export function generateFacingToolpath(
         {
           code: 'initial-access-unverified',
           message: 'Initial access and the travel corridor must be verified before motion generation.',
-        },
-      ],
-    }
-  }
-
-  const estimate = estimateFacingGeometry(parameters)
-  if (estimate === undefined) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'geometry-unrepresentable',
-          message: 'Facing geometry cannot be represented safely.',
-        },
-      ],
-    }
-  }
-
-  if (
-    estimate.scanlines > options.limits.maxScanlines ||
-    estimate.depthPasses > options.limits.maxDepthPasses ||
-    estimate.moves > options.limits.maxMoves
-  ) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'resource-limit-exceeded',
-          message: 'Facing geometry exceeds one or more configured resource limits.',
         },
       ],
     }

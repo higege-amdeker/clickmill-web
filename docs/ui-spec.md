@@ -27,7 +27,7 @@ Interaction:
 - Changing any input invalidates preview/NC until regeneration; report toolpath and NC validation errors.
 
 ## v0.7 facing screen
-- Enter all facing parameters, a confirmed work-coordinate initial XYZ, and explicit resource limits. Toolpath generation reports validation errors when requested.
+- Enter all facing parameters and a confirmed work-coordinate initial XYZ. Toolpath generation reports validation errors when requested.
 - The XY preview shows the stock, tool-center paths, and confirmed initial position; it is not a collision simulation. The displayed depths come from the generated path.
 - Confirm the initial work-coordinate XYZ and access route, controller commands, and spindle operation before requesting NC output. Machine limits and clearances are not checked by the application.
 - Parameter or planning changes discard the toolpath and NC; other NC input changes discard the NC. Changing a value back does not restore old output.

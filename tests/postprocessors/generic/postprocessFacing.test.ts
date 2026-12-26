@@ -122,7 +122,6 @@ describe('postprocessFacing', () => {
   it('integrates the facing generator without changing its path', () => {
     const generated = generateFacingToolpath(input.parameters, {
       initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-      limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
     })
     expect(generated.ok).toBe(true)
     if (!generated.ok) throw new Error('Expected generated path.')

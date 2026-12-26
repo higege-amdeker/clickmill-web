@@ -9,8 +9,7 @@ const parameters = {
 
 function plan() {
   const result = createFacingPlan(parameters, {
-    initialX: '0', initialY: '0', initialZ: '10', maxScanlines: '100',
-    maxDepthPasses: '100', maxMoves: '1000', initialConfirmed: true, accessVerified: true,
+    initialX: '0', initialY: '0', initialZ: '10', initialConfirmed: true, accessVerified: true,
   })
   if (!result.ok) throw new Error('Expected plan.')
   return result.plan

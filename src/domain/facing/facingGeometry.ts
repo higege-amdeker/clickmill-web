@@ -1,14 +1,18 @@
 import type { FacingParameters } from '../models/FacingParameters'
-import type { FacingResourceEstimate } from './facingLimits'
-
 const FLOATING_POINT_TOLERANCE = 16 * Number.EPSILON
+const maxArrayLength = 0xffff_ffff
+
+interface FacingGeometryEstimate {
+  readonly scanlines: number
+  readonly depthPasses: number
+  readonly moves: number
+}
 
 export interface FacingGeometry {
   readonly xMin: number
   readonly xMax: number
   readonly scanlines: readonly number[]
   readonly depths: readonly number[]
-  readonly estimate: FacingResourceEstimate
 }
 
 const countIntervals = (range: number, step: number): number => {
@@ -18,7 +22,7 @@ const countIntervals = (range: number, step: number): number => {
 }
 
 const isSafeCount = (value: number): boolean =>
-  Number.isSafeInteger(value) && value > 0
+  Number.isSafeInteger(value) && value > 0 && value <= maxArrayLength
 
 export function calculateFacingGeometry(
   parameters: FacingParameters,
@@ -61,13 +65,12 @@ export function calculateFacingGeometry(
     xMax,
     scanlines,
     depths,
-    estimate,
   }
 }
 
-export function estimateFacingGeometry(
+function estimateFacingGeometry(
   parameters: FacingParameters,
-): FacingResourceEstimate | undefined {
+): FacingGeometryEstimate | undefined {
   const radius = parameters.toolDiameter / 2
   const scanlineIntervals = countIntervals(
     parameters.height + radius - (-radius),
@@ -81,7 +84,7 @@ export function estimateFacingGeometry(
 
   const scanlines = scanlineIntervals + 1
   const moves = depthPasses * (2 * scanlines + 2) + 1
-  if (!Number.isSafeInteger(moves)) {
+  if (!isSafeCount(scanlines) || !isSafeCount(moves)) {
     return undefined
   }
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { generateFacingToolpath } from '../../src/domain/facing/generateFacingToolpath'
 import type { FacingParameters } from '../../src/domain/models/FacingParameters'
 import type { ToolpathMove } from '../../src/domain/models/Toolpath'
-import type { FacingGenerationOptions } from '../../src/domain/facing/facingLimits'
+import type { FacingGenerationOptions } from '../../src/domain/facing/facingGenerationOptions'
 
 const validParameters: FacingParameters = {
   width: 20,
@@ -20,7 +20,6 @@ const validParameters: FacingParameters = {
 
 const options: FacingGenerationOptions = {
   initialState: { x: 100, y: 100, z: 20, accessVerified: true },
-  limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
 }
 
 const expectSuccess = (parameters = validParameters) => {
@@ -76,7 +75,7 @@ describe('generateFacingToolpath', () => {
     })
   })
 
-  it('rejects invalid parameters and resource limits without mutation', () => {
+  it('rejects invalid parameters without mutation', () => {
     const parameters = { ...validParameters, width: 0 }
     const before = { ...parameters }
     expect(generateFacingToolpath(parameters, options)).toMatchObject({
@@ -84,12 +83,12 @@ describe('generateFacingToolpath', () => {
       errors: [{ code: 'invalid-parameters' }],
     })
     expect(parameters).toEqual(before)
-    expect(generateFacingToolpath(validParameters, {
-      ...options,
-      limits: { maxScanlines: 2, maxDepthPasses: 100, maxMoves: 1000 },
-    })).toMatchObject({
+  })
+
+  it('rejects geometry whose row or pass counts cannot be represented', () => {
+    expect(generateFacingToolpath({ ...validParameters, height: Number.MAX_VALUE }, options)).toMatchObject({
       ok: false,
-      errors: [{ code: 'resource-limit-exceeded' }],
+      errors: [{ code: 'geometry-unrepresentable' }],
     })
   })
 

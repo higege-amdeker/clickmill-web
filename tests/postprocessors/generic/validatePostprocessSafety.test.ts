@@ -109,7 +109,6 @@ describe('validatePostprocessSafety', () => {
   it('rejects the generated initial XY and Z rapid from a higher start', () => {
     const generated = generateFacingToolpath(parameters, {
       initialState: { x: 0, y: 0, z: 15, accessVerified: true },
-      limits: { maxScanlines: 100, maxDepthPasses: 100, maxMoves: 1000 },
     })
     expect(generated.ok).toBe(true)
     if (!generated.ok) throw new Error('Expected generated path.')
