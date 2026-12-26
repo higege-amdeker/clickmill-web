@@ -6,7 +6,6 @@ import type { FacingPlan } from './features/facing/planning'
 import { FacingPreview } from './features/facing/FacingPreview'
 import { emptyPostprocessForm, generateNc } from './features/facing/postprocessForm'
 import type { PostprocessForm } from './features/facing/postprocessForm'
-import { PostprocessSettings } from './features/facing/PostprocessSettings'
 import './App.css'
 
 function App() {
@@ -152,8 +151,14 @@ function App() {
             </div>
           ))}
         </div>
+        <label className="check"><input type="checkbox" checked={settings.spindleOn}
+          onChange={(event) => {
+            const spindleOn = event.target.checked
+            setSettings((current) => ({ ...current, spindleOn }))
+            invalidate(false)
+          }} /> 主軸指令を出力（S / M3 / M5）</label>
+        <p>{settings.spindleOn ? 'M3は時計回りです。主軸の実際の状態や起動待機は検知しません。' : '主軸指令はOFFです。外部での主軸管理が必要です。'}</p>
       </section>
-      <PostprocessSettings value={settings} onChange={(value) => { setSettings(value); invalidate(false) }} />
       <section className="panel"><h2>生成</h2>
         {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
         <div className="field"><label htmlFor="fileName">NCファイル名</label>
