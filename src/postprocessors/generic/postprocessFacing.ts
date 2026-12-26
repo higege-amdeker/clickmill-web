@@ -23,7 +23,7 @@ function serialize(toolpath: Toolpath, spindleSpeed: string | undefined): string
 }
 
 /**
- * Produces a generic draft only after validating declared setup and controller
+ * Produces a generic draft after validating toolpath integrity and controller
  * support. The result is not proof of machine safety or spindle readiness.
  */
 export function postprocessFacing(input: GenericFacingPostprocessorInput): PostprocessorResult {

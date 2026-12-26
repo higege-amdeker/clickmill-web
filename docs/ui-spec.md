@@ -24,12 +24,11 @@ Interaction:
 - Show `safeZ`, `retractZ`, `totalDepth`, `stepDown`, `stepOver`, `feedXY`, `feedZ`, stock W/L/T, tool diameter, and optional spindleRPM.
 - Display the **external path envelope** including negative X/Y, plus a confirmation that fixture-free travel and entry are verified; without confirmation, block generation.
 - Preview should display X/Y axis, stock rectangle, cutter-center path, rapid vs feed legend and depth-level list.
-- Changing any input invalidates preview/NC until regeneration; distinguish geometry errors from machine setup safety warnings.
+- Changing any input invalidates preview/NC until regeneration; report toolpath and NC validation errors.
 
 ## v0.7 facing screen
 - Enter all facing parameters, a confirmed work-coordinate initial XYZ, and explicit resource limits. Toolpath generation reports validation errors when requested.
 - The XY preview shows the stock, tool-center paths, and confirmed initial position; it is not a collision simulation. The displayed depths come from the generated path.
-- Enter the work and rapid envelopes, machine limits, and the confirmed work-to-machine translation including tool compensation. Confirm the individual setup, clearance, controller, and spindle-operation conditions before requesting NC output.
-- Only parallel, same-direction axes with a translation are supported. These inputs are user declarations, not measurements or proof of machine safety.
+- Confirm the initial work-coordinate XYZ and access route, controller commands, and spindle operation before requesting NC output. Machine limits and clearances are not checked by the application.
 - Parameter or planning changes discard the toolpath and NC; other NC input changes discard the NC. Changing a value back does not restore old output.
 - Download uses only the current successful postprocessor result. Confirm controller compatibility and perform independent simulation and dry-run checks before machine use.

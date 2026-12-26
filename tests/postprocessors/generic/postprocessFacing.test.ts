@@ -18,14 +18,6 @@ const input: GenericFacingPostprocessorInput = {
   },
   safety: {
     initialPosition: { coordinateSystem: 'work', position: { x: 0, y: 0, z: 10 }, confirmed: true },
-    workEnvelope: { min: { x: -10, y: -10, z: -5 }, max: { x: 30, y: 20, z: 20 } },
-    rapidEnvelope: { min: { x: -10, y: -10, z: 5 }, max: { x: 30, y: 20, z: 20 } },
-    machineLimits: { min: { x: 0, y: 0, z: 0 }, max: { x: 200, y: 200, z: 200 } },
-    workToMachine: { kind: 'translation', offset: { x: 100, y: 100, z: 100 }, confirmed: true },
-    confirmations: {
-      workEnvelope: true, externalTravel: true, fixtureClearance: true,
-      rapidClearance: true, retractArea: true, workOffset: true, toolLength: true, machineLimits: true,
-    },
   },
   options: { coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false },
   fileName: 'part',
@@ -96,7 +88,7 @@ describe('postprocessFacing', () => {
     }
   })
 
-  it('rejects invalid filenames, options and missing safety without returning NC text', () => {
+  it('rejects invalid filenames, options and missing initial position without returning NC text', () => {
     const invalidDecimals = { ...input.options }
     const invalidExtension = { ...input.options }
     Reflect.set(invalidDecimals, 'coordinateDecimals', 2)
@@ -125,27 +117,6 @@ describe('postprocessFacing', () => {
     const rounded = postprocessFacing({ ...input, parameters: { ...input.parameters, depth: 1.0001 } })
     expect(rounded).toMatchObject({ ok: false, issues: expect.arrayContaining([expect.objectContaining({ code: 'depth-unrepresentable' })]) })
     expect(rounded).not.toHaveProperty('ncText')
-  })
-
-  it('does not serialize a path that only violates an envelope after rounding', () => {
-    const result = postprocessFacing({
-      ...input,
-      safety: {
-        ...input.safety,
-        workEnvelope: { min: { x: -10, y: -10, z: -5 }, max: { x: 21.9996, y: 20, z: 20 } },
-      },
-      toolpath: { moves: [
-        { kind: 'rapid', x: -2, y: -2, z: 10 },
-        { kind: 'linear', x: -2, y: -2, z: -1, feedRate: 100 },
-        { kind: 'linear', x: 21.9996, y: -2, z: -1, feedRate: 300 },
-        { kind: 'linear', x: 21.9996, y: -2, z: 10, feedRate: 100 },
-      ] },
-    })
-    expect(result).toMatchObject({
-      ok: false,
-      issues: expect.arrayContaining([expect.objectContaining({ code: 'quantized-work-envelope-exceeded' })]),
-    })
-    expect(result).not.toHaveProperty('ncText')
   })
 
   it('integrates the facing generator without changing its path', () => {

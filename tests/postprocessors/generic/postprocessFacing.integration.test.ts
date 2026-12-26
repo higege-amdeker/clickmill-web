@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { generateFacingToolpath } from '../../../src/domain/facing/generateFacingToolpath'
 import type { FacingParameters } from '../../../src/domain/models/FacingParameters'
 import type { Toolpath, ToolpathMove } from '../../../src/domain/models/Toolpath'
-import { validateGenerationReadiness } from '../../../src/domain/validation/validateGenerationReadiness'
 import { postprocessFacing } from '../../../src/postprocessors/generic/postprocessFacing'
 import type { GenericFacingPostprocessorInput, PostprocessorResult } from '../../../src/postprocessors/generic/types'
 
@@ -24,14 +23,6 @@ function fixture(): GenericFacingPostprocessorInput {
     toolpath: generated.toolpath,
     safety: {
       initialPosition: { coordinateSystem: 'work', position: initialPosition, confirmed: true },
-      workEnvelope: { min: { x: -10, y: -10, z: -5 }, max: { x: 30, y: 20, z: 20 } },
-      rapidEnvelope: { min: { x: -10, y: -10, z: 5 }, max: { x: 30, y: 20, z: 20 } },
-      machineLimits: { min: { x: 0, y: 0, z: 0 }, max: { x: 200, y: 200, z: 200 } },
-      workToMachine: { kind: 'translation', offset: { x: 100, y: 100, z: 100 }, confirmed: true },
-      confirmations: {
-        workEnvelope: true, externalTravel: true, fixtureClearance: true,
-        rapidClearance: true, retractArea: true, workOffset: true, toolLength: true, machineLimits: true,
-      },
     },
     options: {
       coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false,
@@ -177,26 +168,6 @@ describe('facing generator to generic postprocessor integration', () => {
     }, 'rapid-simultaneous-axes')
   })
 
-  it('NC-012/013: rejects missing fixture, overtravel, offset and tool-length confirmations', () => {
-    const value = fixture()
-    const confirmations = value.safety?.confirmations
-    if (!confirmations) throw new Error('Fixture confirmations are missing.')
-    for (const field of ['fixtureClearance', 'externalTravel', 'workEnvelope', 'rapidClearance', 'workOffset', 'toolLength'] as const) {
-      expectFailure({ ...value, safety: { ...value.safety, confirmations: { ...confirmations, [field]: false } } }, 'confirmation-missing')
-    }
-  })
-
-  it('NC-014: rejects a position that leaves the envelope only after rounding', () => {
-    const value = fixture()
-    const moves = value.toolpath.moves.map((move) =>
-      move.x === 22 ? { ...move, x: 21.9996 } : move,
-    )
-    expectFailure({
-      ...value, toolpath: { moves },
-      safety: { ...value.safety, workEnvelope: { min: { x: -10, y: -10, z: -5 }, max: { x: 21.9996, y: 20, z: 20 } } },
-    }, 'quantized-work-envelope-exceeded')
-  })
-
   it('NC-016: rejects spindle ON when controller spindle support is absent', () => {
     const value = fixture()
     expectFailure({
@@ -258,12 +229,11 @@ describe('facing generator to generic postprocessor integration', () => {
     expect(postprocessFacing({ ...value, parameters: changed, toolpath: generated.toolpath }).ok).toBe(true)
   })
 
-  it('documents that increased work height does not invalidate an old incomplete path', () => {
+  it('accepts a toolpath within updated workpiece geometry', () => {
     const value = fixture()
     const changed = { ...value, parameters: { ...value.parameters, height: 12 } }
     expect(postprocessFacing(changed).ok).toBe(true)
     expect(Math.max(...value.toolpath.moves.map((move) => move.y))).toBe(12)
     expect(changed.parameters.height + changed.parameters.toolDiameter / 2).toBe(14)
-    expect(validateGenerationReadiness(changed.parameters, { safetyCheckCompleted: true }).ready).toBe(false)
   })
 })

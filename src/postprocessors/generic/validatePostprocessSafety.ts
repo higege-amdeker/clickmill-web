@@ -7,23 +7,17 @@ import type {
   PostprocessSafetyContext,
   PostprocessSafetyInput,
   PostprocessSafetyResult,
-  SafetyBounds,
 } from './safetyTypes'
 
 type Axis = 'x' | 'y' | 'z'
 const axes: readonly Axis[] = ['x', 'y', 'z']
 
-type ConfirmedContext = Required<PostprocessSafetyContext>
+type ConfirmedContext = PostprocessSafetyContext & {
+  readonly initialPosition: NonNullable<PostprocessSafetyContext['initialPosition']>
+}
 
 const isFinitePosition = (position: ToolpathCoordinate | undefined): position is ToolpathCoordinate =>
   position !== undefined && position !== null && axes.every((axis) => Number.isFinite(position[axis]))
-
-const validBounds = (bounds: SafetyBounds | undefined): bounds is SafetyBounds =>
-  bounds !== undefined &&
-  bounds !== null &&
-  isFinitePosition(bounds.min) &&
-  isFinitePosition(bounds.max) &&
-  axes.every((axis) => bounds.min[axis] <= bounds.max[axis])
 
 function issue(
   issues: PostprocessorIssue[],
@@ -46,63 +40,7 @@ function validateContext(
     issue(issues, 'initial-position-invalid', 'Initial coordinates must be finite.')
   }
 
-  for (const [field, bounds] of [
-    ['workEnvelope', safety?.workEnvelope],
-    ['rapidEnvelope', safety?.rapidEnvelope],
-    ['machineLimits', safety?.machineLimits],
-  ] as const) {
-    if (!validBounds(bounds)) {
-      issues.push({ code: 'bounds-invalid', field, message: `${field} must have finite, ordered XYZ bounds.` })
-    }
-  }
-
-  const transform = safety?.workToMachine
-  if (!transform || transform.kind !== 'translation' || transform.confirmed !== true || !isFinitePosition(transform.offset)) {
-    issue(issues, 'machine-transform-unverified', 'A confirmed work-to-machine translation including tool compensation is required.')
-  }
-
-  for (const field of [
-    'workEnvelope', 'externalTravel', 'fixtureClearance', 'rapidClearance',
-    'retractArea', 'workOffset', 'toolLength', 'machineLimits',
-  ] as const) {
-    if (safety?.confirmations?.[field] !== true) {
-      issues.push({ code: 'confirmation-missing', field, message: `${field} confirmation is required.` })
-    }
-  }
   return issues.length === 0
-}
-
-const withinBounds = (point: ToolpathCoordinate, bounds: SafetyBounds): boolean =>
-  axes.every((axis) => point[axis] >= bounds.min[axis] && point[axis] <= bounds.max[axis])
-
-// TwoSum preserves the rounding remainder so equality at a machine limit is
-// not silently accepted when the exact sum lies just beyond that limit.
-function sumWithinBounds(value: number, offset: number, min: number, max: number): boolean {
-  const sum = value + offset
-  if (!Number.isFinite(sum)) return false
-  const offsetPart = sum - value
-  const remainder = (value - (sum - offsetPart)) + (offset - offsetPart)
-  return (sum > min || (sum === min && remainder >= 0)) &&
-    (sum < max || (sum === max && remainder <= 0))
-}
-
-function validatePosition(
-  position: ToolpathCoordinate,
-  safety: ConfirmedContext,
-  issues: PostprocessorIssue[],
-  moveIndex: number | undefined,
-  quantized: boolean,
-): void {
-  const prefix = quantized ? 'quantized-' : ''
-  if (!withinBounds(position, safety.workEnvelope)) {
-    issue(issues, `${prefix}work-envelope-exceeded`, 'Position is outside the confirmed work-coordinate envelope.', moveIndex, position)
-  }
-  if (!axes.every((axis) => sumWithinBounds(
-    position[axis], safety.workToMachine.offset[axis],
-    safety.machineLimits.min[axis], safety.machineLimits.max[axis],
-  ))) {
-    issue(issues, `${prefix}machine-limits-exceeded`, 'Position is outside the stated machine-coordinate limits.', moveIndex, position)
-  }
 }
 
 function quantize(point: ToolpathCoordinate): ToolpathCoordinate | undefined {
@@ -129,7 +67,6 @@ function feedIsValid(feedRate: number): boolean {
 }
 
 interface SegmentContext {
-  readonly safety: ConfirmedContext
   readonly parameters: PostprocessSafetyInput['parameters']
   readonly issues: PostprocessorIssue[]
   readonly index: number
@@ -142,7 +79,7 @@ function validateSegment(
   move: ToolpathMove,
   context: SegmentContext,
 ): void {
-  const { safety, parameters, issues, index, quantized } = context
+  const { parameters, issues, index, quantized } = context
   const prefix = quantized ? 'quantized-' : ''
   const xyChanged = start.x !== end.x || start.y !== end.y
   const zChanged = start.z !== end.z
@@ -156,9 +93,6 @@ function validateSegment(
     }
     if (end.z < start.z) {
       issue(issues, `${prefix}rapid-downward`, 'Downward rapid motion is not allowed for facing.', index, end)
-    }
-    if (!withinBounds(start, safety.rapidEnvelope) || !withinBounds(end, safety.rapidEnvelope)) {
-      issue(issues, `${prefix}rapid-envelope-exceeded`, 'The entire rapid segment must be within the confirmed rapid envelope.', index, end)
     }
   } else if (move.kind === 'linear') {
     for (const facingIssue of validateFacingLinearSegment(start, end, parameters)) {
@@ -174,8 +108,7 @@ function validateSegment(
 }
 
 /**
- * Checks only the declared bounds and confirmations; it neither proves
- * collision freedom nor authorizes NC generation.
+ * Checks toolpath integrity, not machine limits, clearances, or collision freedom.
  */
 export function validatePostprocessSafety(input: PostprocessSafetyInput): PostprocessSafetyResult {
   const issues: PostprocessorIssue[] = []
@@ -196,7 +129,6 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
     issue(issues, 'depth-unrepresentable', 'Final depth must be exactly representable to three decimal places.')
   }
   const initial = safety.initialPosition.position
-  validatePosition(initial, safety, issues, undefined, false)
   if (initial.z < parameters.safeZ) {
     issue(issues, 'initial-height-insufficient', 'The confirmed initial Z must be at or above safeZ.', undefined, initial)
   }
@@ -222,9 +154,8 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
     if (move.kind === 'linear' && !feedIsValid(move.feedRate)) {
       issue(issues, 'feed-invalid', 'Linear feed must be positive and representable at output precision.', index, end)
     }
-    validatePosition(end, safety, issues, index, false)
     if (previous) {
-      validateSegment(previous, end, move, { safety, parameters, issues, index, quantized: false })
+      validateSegment(previous, end, move, { parameters, issues, index, quantized: false })
       if (move.kind === 'linear' && previous.z === -parameters.depth && end.z === -parameters.depth &&
         (previous.x !== end.x || previous.y !== end.y)) finalDepthCut = true
     } else {
@@ -232,9 +163,8 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
     }
 
     if (rounded) {
-      validatePosition(rounded, safety, issues, index, true)
       if (quantizedPrevious) {
-        validateSegment(quantizedPrevious, rounded, move, { safety, parameters, issues, index, quantized: true })
+        validateSegment(quantizedPrevious, rounded, move, { parameters, issues, index, quantized: true })
         if (previous && (previous.x !== end.x || previous.y !== end.y || previous.z !== end.z) &&
           quantizedPrevious.x === rounded.x && quantizedPrevious.y === rounded.y && quantizedPrevious.z === rounded.z) {
           issue(issues, 'quantized-move-collapsed', 'A distinct motion disappears after rounding.', index, rounded)

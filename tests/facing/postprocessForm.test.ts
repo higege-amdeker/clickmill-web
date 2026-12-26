@@ -17,23 +17,19 @@ function plan() {
 }
 
 describe('postprocessor form integration', () => {
-  it('fails with missing machine data without guessing confirmation', () => {
-    const result = generateNc(plan(), emptyPostprocessForm())
+  it('requires controller and spindle declarations before generating NC', () => {
+    const value = emptyPostprocessForm()
+    value.fileName = 'part'
+    const result = generateNc(plan(), value)
     expect(result.ok).toBe(false)
-    if (!result.ok) expect(result.errors.length).toBeGreaterThan(0)
+    if (!result.ok) {
+      expect(result.errors).toContainEqual(expect.stringContaining('制御装置'))
+      expect(result.errors).toContainEqual(expect.stringContaining('主軸'))
+    }
   })
 
-  it('passes explicit setup and operator declarations to the real postprocessor', () => {
+  it('generates NC without machine setup declarations', () => {
     const value = emptyPostprocessForm()
-    value.workEnvelope = { min: { x: '-10', y: '-10', z: '-5' }, max: { x: '30', y: '20', z: '20' } }
-    value.rapidEnvelope = { min: { x: '-10', y: '-10', z: '5' }, max: { x: '30', y: '20', z: '20' } }
-    value.machineLimits = { min: { x: '0', y: '0', z: '0' }, max: { x: '200', y: '200', z: '200' } }
-    value.offset = { x: '100', y: '100', z: '100' }
-    value.transformConfirmed = true
-    value.confirmations = {
-      workEnvelope: true, externalTravel: true, fixtureClearance: true, rapidClearance: true,
-      retractArea: true, workOffset: true, toolLength: true, machineLimits: true,
-    }
     value.controller = { G21: true, G90: true, G17: true, G0: true, G1: true, M2: true }
     value.readinessProcedureConfirmed = true
     value.externalManagementConfirmed = true

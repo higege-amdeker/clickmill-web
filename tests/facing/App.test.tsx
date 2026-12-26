@@ -35,20 +35,8 @@ function preparePlan() {
   fireEvent.click(screen.getByRole('button', { name: '工具経路生成' }))
 }
 
-function prepareSafety() {
-  for (const [title, values] of [
-    ['ワーク座標の工具中心移動範囲', ['-10', '-10', '-5', '30', '20', '20']],
-    ['ワーク座標の早送り・退避範囲', ['-10', '-10', '5', '30', '20', '20']],
-    ['機械座標の移動限界', ['0', '0', '0', '200', '200', '200']],
-  ] as const) {
-    let i = 0
-    for (const side of ['最小', '最大']) for (const axis of ['X', 'Y', 'Z']) fill(`${title} ${side} ${axis}`, values[i++])
-  }
-  for (const axis of ['X', 'Y', 'Z']) fill(`変換値 ${axis}`, '100')
+function preparePostprocessSettings() {
   for (const label of [
-    '平行移動と補正を含む変換値を確認しました', '工具中心の移動範囲を確認', 'ワーク外周への移動を確認',
-    '全経路の治具・固定具との干渉を確認', '早送り経路全体のクリアランスを確認', '退避領域を確認',
-    'ワーク座標系・オフセットを確認', '工具長補正の状態を確認', '機械移動限界を確認',
     '主軸準備手順を確認しました', '主軸を外部で管理します',
     ...['G21', 'G90', 'G17', 'G0', 'G1', 'M2'].map((command) => `${command} に対応`),
   ]) check(label)
@@ -82,6 +70,8 @@ describe('面出し画面の統合', () => {
   it('UI-001〜003,005: 11項目を表示し、空欄・不正値を拒否する', () => {
     render(<App />)
     openGenerationSettings()
+    expect(screen.queryByText('機械セットアップと安全確認')).toBeNull()
+    expect(screen.getByText(/機械限界や治具との干渉は検証しません/)).toBeTruthy()
     for (const label of [
       'ワーク幅（mm）', 'ワーク長さ（mm）', '工具径（mm）', 'ピックフィード（mm）', '総切込み深さ（mm）',
       '1回の最大切込み（mm）', '安全高さ（mm）', '退避高さ（mm）', 'XY切削送り（mm/min）',
@@ -116,23 +106,23 @@ describe('面出し画面の統合', () => {
     render(<App />)
     preparePlan()
     generateNc()
-    expect(screen.getByRole('alert').textContent).toContain('入力してください')
+    expect(screen.getByRole('alert').textContent).toContain('確認してください')
     expect(ncText()).toBe('')
     expect((screen.getByRole('button', { name: '.ncダウンロード' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('UI-011,013〜015: NC生成後の条件・安全確認・主軸変更は古いNCを破棄する', () => {
+  it('UI-011,013〜015: NC生成後の設定・主軸変更は古いNCを破棄する', () => {
     render(<App />)
     preparePlan()
-    prepareSafety()
+    preparePostprocessSettings()
     generateNc()
     expect(ncText()).toMatch(/^G21 G90 G17\n/)
-    check('工具長補正の状態を確認')
+    check('G21 に対応')
     expect(ncText()).toBe('')
     generateNc()
     expect(ncText()).toBe('')
-    expect(screen.getByRole('alert').textContent).toContain('工具長補正')
-    check('工具長補正の状態を確認')
+    expect(screen.getByRole('alert').textContent).toContain('G21')
+    check('G21 に対応')
     expect(ncText()).toBe('')
     generateNc()
     expect(ncText()).not.toBe('')
@@ -151,7 +141,7 @@ describe('面出し画面の統合', () => {
   it('主軸ONの確認不足は拒否し、明示確認後のみ指令を出す', () => {
     render(<App />)
     preparePlan()
-    prepareSafety()
+    preparePostprocessSettings()
     check('主軸指令を出力（S / M3 / M5）')
     generateNc()
     expect(ncText()).toBe('')
@@ -165,7 +155,7 @@ describe('面出し画面の統合', () => {
   it('UI-017〜019: 実際のNCとファイル名で保存し、古いリビジョンは処理内でも拒否する', async () => {
     render(<App />)
     preparePlan()
-    prepareSafety()
+    preparePostprocessSettings()
     generateNc()
     const expected = ncText()
     const create = vi.fn((blob: Blob) => blob ? 'blob:test' : '')
