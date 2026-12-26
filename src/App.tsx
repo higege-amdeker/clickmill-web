@@ -117,63 +117,70 @@ function App() {
       </header>
       <p className="warning">出力は汎用NCの下書きです。実機使用前に制御装置の確認、シミュレーション、乾式運転が必要です。</p>
       <div className="columns">
-      <section className="panel" aria-labelledby="parameters-heading">
-        <h2 id="parameters-heading">加工範囲</h2>
-        <p>ワーク左下をXY原点、上面をZ0とします。</p>
-        <div className="field-grid">
-          {facingFields.filter(({ key }) => key === 'width' || key === 'height' || key === 'depth').map(({ key, label, unit }) => (
-            <div className="field" key={key}>
-              <label htmlFor={key}>{label}（{unit}）</label>
-              <input id={key} type="text" inputMode="decimal" value={values[key]}
-                aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
-                onChange={(event) => updateField(key, event.target.value)} />
-              {errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>}
+        <div className="column">
+          <section className="panel" aria-labelledby="tool-conditions-heading">
+            <h2 id="tool-conditions-heading">工具・切削条件</h2>
+            <div className="field-grid">
+              {facingFields.filter(({ key }) => key !== 'width' && key !== 'height' && key !== 'depth').map(({ key, label, unit }) => (
+                <div className="field" key={key}>
+                  <label htmlFor={key}>{label}（{unit}）</label>
+                  <input id={key} type="text" inputMode="decimal" value={values[key]}
+                    aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
+                    onChange={(event) => updateField(key, event.target.value)} />
+                  {errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>}
+                </div>
+              ))}
             </div>
-          ))}
+            <label className="check"><input type="checkbox" checked={settings.spindleOn}
+              onChange={(event) => {
+                const spindleOn = event.target.checked
+                setSettings((current) => ({ ...current, spindleOn }))
+                invalidate(false)
+              }} /> 主軸指令を出力（S / M3 / M5）</label>
+            <p>{settings.spindleOn ? 'M3は時計回りです。主軸の実際の状態や起動待機は検知しません。' : '主軸指令はOFFです。外部での主軸管理が必要です。'}</p>
+          </section>
         </div>
-      </section>
-      <section className="panel"><h2>プレビュー</h2><FacingPreview values={values} plan={plan?.value ?? null} /></section>
+        <div className="column">
+          <section className="panel" aria-labelledby="parameters-heading">
+            <h2 id="parameters-heading">加工範囲</h2>
+            <p>ワーク左下をXY原点、上面をZ0とします。</p>
+            <div className="field-grid">
+              {facingFields.filter(({ key }) => key === 'width' || key === 'height' || key === 'depth').map(({ key, label, unit }) => (
+                <div className="field" key={key}>
+                  <label htmlFor={key}>{label}（{unit}）</label>
+                  <input id={key} type="text" inputMode="decimal" value={values[key]}
+                    aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
+                    onChange={(event) => updateField(key, event.target.value)} />
+                  {errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>}
+                </div>
+              ))}
+            </div>
+          </section>
+          <section className="panel" aria-labelledby="generation-heading">
+            <h2 id="generation-heading">生成</h2>
+            {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
+            <div className="field"><label htmlFor="fileName">NCファイル名</label>
+              <input id="fileName" type="text" value={settings.fileName}
+                onChange={(event) => {
+                  const fileName = event.target.value
+                  setSettings((current) => ({ ...current, fileName }))
+                  invalidate(false)
+                }} /></div>
+            <button type="button" onClick={generate}>工具経路生成</button>
+            <button type="button" onClick={handleGenerateNc}>NC生成</button>
+            <button type="button" onClick={downloadNc} disabled={!nc || nc.revision !== revision}>.ncダウンロード</button>
+            <label className="field" htmlFor="nc-preview">NCプレビュー
+              <textarea id="nc-preview" readOnly rows={12} value={nc?.revision === revision ? nc.text : ''} />
+            </label>
+          </section>
+        </div>
+        <div className="column">
+          <section className="panel" aria-labelledby="preview-heading">
+            <h2 id="preview-heading">プレビュー</h2>
+            <FacingPreview values={values} plan={plan?.value ?? null} />
+          </section>
+        </div>
       </div>
-      <details className="panel">
-      <summary>工具経路・NC生成の設定</summary>
-      <section className="panel" aria-labelledby="tool-conditions-heading">
-        <h2 id="tool-conditions-heading">工具・切削条件</h2>
-        <div className="field-grid">
-          {facingFields.filter(({ key }) => key !== 'width' && key !== 'height' && key !== 'depth').map(({ key, label, unit }) => (
-            <div className="field" key={key}>
-              <label htmlFor={key}>{label}（{unit}）</label>
-              <input id={key} type="text" inputMode="decimal" value={values[key]}
-                aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
-                onChange={(event) => updateField(key, event.target.value)} />
-              {errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>}
-            </div>
-          ))}
-        </div>
-        <label className="check"><input type="checkbox" checked={settings.spindleOn}
-          onChange={(event) => {
-            const spindleOn = event.target.checked
-            setSettings((current) => ({ ...current, spindleOn }))
-            invalidate(false)
-          }} /> 主軸指令を出力（S / M3 / M5）</label>
-        <p>{settings.spindleOn ? 'M3は時計回りです。主軸の実際の状態や起動待機は検知しません。' : '主軸指令はOFFです。外部での主軸管理が必要です。'}</p>
-      </section>
-      <section className="panel"><h2>生成</h2>
-        {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
-        <div className="field"><label htmlFor="fileName">NCファイル名</label>
-          <input id="fileName" type="text" value={settings.fileName}
-            onChange={(event) => {
-              const fileName = event.target.value
-              setSettings((current) => ({ ...current, fileName }))
-              invalidate(false)
-            }} /></div>
-        <button type="button" onClick={generate}>工具経路生成</button>
-        <button type="button" onClick={handleGenerateNc}>NC生成</button>
-        <button type="button" onClick={downloadNc} disabled={!nc || nc.revision !== revision}>.ncダウンロード</button>
-        <label className="field" htmlFor="nc-preview">NCプレビュー
-          <textarea id="nc-preview" readOnly rows={12} value={nc?.revision === revision ? nc.text : ''} />
-        </label>
-      </section>
-      </details>
     </main>
   )
 }

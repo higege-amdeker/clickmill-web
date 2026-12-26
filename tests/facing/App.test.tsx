@@ -17,12 +17,7 @@ function check(label: string) {
   fireEvent.click(screen.getByLabelText(label, { exact: true }))
 }
 
-function openGenerationSettings() {
-  fireEvent.click(screen.getByText('工具経路・NC生成の設定'))
-}
-
 function preparePlan() {
-  openGenerationSettings()
   const inputs: Record<string, string> = {
     'ワーク幅（mm）': '20', 'ワーク長さ（mm）': '10', '工具径（mm）': '4', 'ピックフィード（mm）': '2',
     '総切込み深さ（mm）': '2.5', '1回の最大切込み（mm）': '1', '安全高さ（mm）': '10',
@@ -48,7 +43,8 @@ function ncText() {
 describe('面出し画面の統合', () => {
   it('加工範囲だけを入力してプレビューでき、不正値では表示しない', () => {
     render(<App />)
-    expect(screen.getByText('工具経路・NC生成の設定').closest('details')?.open).toBe(false)
+    expect(screen.getByRole('heading', { name: '工具・切削条件' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '生成' })).toBeTruthy()
     fill('ワーク幅（mm）', '20')
     fill('ワーク長さ（mm）', '10')
     fill('総切込み深さ（mm）', '2')
@@ -63,7 +59,6 @@ describe('面出し画面の統合', () => {
 
   it('UI-001〜003,005: 11項目を表示し、空欄・不正値を拒否する', () => {
     render(<App />)
-    openGenerationSettings()
     expect(screen.getByLabelText('NCファイル名').closest('section')?.querySelector('h2')?.textContent).toBe('生成')
     expect(screen.queryByRole('heading', { name: 'NC出力' })).toBeNull()
     expect(screen.queryByText('機械セットアップと安全確認')).toBeNull()
@@ -74,8 +69,23 @@ describe('面出し画面の統合', () => {
     expect(screen.getByLabelText('主軸指令を出力（S / M3 / M5）')
       .closest('section')?.querySelector('h2')?.textContent).toBe('工具・切削条件')
     expect(screen.queryByRole('heading', { name: '主軸指令' })).toBeNull()
+    const columns = document.querySelector('.columns')
+    const columnElements = Array.from(columns?.children ?? [])
+    expect(columnElements).toHaveLength(3)
+    for (const heading of [
+      screen.getByRole('heading', { name: '工具・切削条件' }),
+      screen.getByRole('heading', { name: '加工範囲' }),
+      screen.getByRole('heading', { name: '生成' }),
+      screen.getByRole('heading', { name: 'プレビュー' }),
+    ]) {
+      expect(columnElements).toContain(heading.closest('.column'))
+    }
+    expect(screen.getByRole('heading', { name: '工具・切削条件' }).closest('.column')).toBe(columnElements[0])
+    expect(screen.getByRole('heading', { name: '加工範囲' }).closest('.column')).toBe(columnElements[1])
+    expect(screen.getByRole('heading', { name: '生成' }).closest('.column')).toBe(columnElements[1])
+    expect(screen.getByRole('heading', { name: 'プレビュー' }).closest('.column')).toBe(columnElements[2])
     const previewHeading = screen.getByRole('heading', { name: 'プレビュー' })
-    expect(previewHeading.closest('section')?.parentElement?.classList.contains('columns')).toBe(true)
+    expect(previewHeading.closest('.column')?.parentElement).toBe(columns)
     expect(screen.queryByRole('heading', { name: '加工範囲プレビュー' })).toBeNull()
     expect(screen.queryByRole('heading', { name: '工具経路プレビュー' })).toBeNull()
     for (const label of [

@@ -1,10 +1,10 @@
 # UI Specification (Draft)
 
 Single-page layout:
-- Header: project name, import/export project, NC download.
-- Left: operation picker and context-sensitive parameter form.
-- Right: XY toolpath preview and Z-depth summary.
-- Bottom or side panel: validation messages and read-only G-code preview.
+- Left column: tool and cutting conditions, including spindle command output.
+- Center column: machining area inputs and NC generation controls.
+- Right column: merged machining-area and toolpath preview.
+- Columns stack vertically on narrow screens.
 
 Interaction:
 - Changes to toolpath inputs invalidate the path and NC; other NC inputs invalidate the NC.
