@@ -30,6 +30,12 @@ export type FacingFormResult =
 
 const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
+export function positiveFacingNumber(text: string): number | null {
+  const trimmed = text.trim()
+  const value = decimal.test(trimmed) ? Number(trimmed) : NaN
+  return Number.isFinite(value) && value > 0 ? value : null
+}
+
 export function validateFacingForm(values: FacingFormValues): FacingFormResult {
   const errors: FacingFieldErrors = {}
   const parse = (field: FacingField): number => {

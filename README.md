@@ -1,4 +1,12 @@
-# React + TypeScript + Vite
+# Web ClickMILL
+
+面出しのワーク幅・長さ・総切込み深さを入力すると、工具経路を生成せずに加工範囲を確認できます。XY原点はワーク左下、Z0はワーク上面です。この図は工具経路や衝突のシミュレーションではありません。
+
+工具経路やNCを生成する場合は「工具経路・NC生成の設定」を開き、工具・切削条件、初期位置、機械設定と安全確認を入力してください。出力は汎用NCの下書きです。実機使用前に制御装置の確認、シミュレーション、乾式運転が必要です。
+
+画面保護のため、工具経路には走査線2000本、深さパス1000回、移動10000回の上限があります。これは機械の安全限界ではありません。
+
+## React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

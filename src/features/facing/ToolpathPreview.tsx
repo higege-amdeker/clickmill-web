@@ -1,4 +1,31 @@
 import type { FacingPlan } from './planning'
+import { positiveFacingNumber } from './facingForm'
+import type { FacingFormValues } from './facingForm'
+
+export function FacingAreaPreview({ values }: { readonly values: FacingFormValues }) {
+  const width = positiveFacingNumber(values.width)
+  const height = positiveFacingNumber(values.height)
+  const depth = positiveFacingNumber(values.depth)
+
+  if (width === null || height === null || depth === null) {
+    return <p>幅・長さ・深さに0より大きい数値を入力すると加工範囲を表示します。</p>
+  }
+
+  const scale = Math.max(width, height)
+  const displayWidth = (width / scale) * 80
+  const displayHeight = (height / scale) * 80
+
+  return (
+    <>
+      <p>XY原点：ワーク左下。Z0：ワーク上面。工具経路や衝突のシミュレーションではありません。</p>
+      <svg className="preview" role="img" aria-label="加工範囲プレビュー" viewBox="0 0 100 100">
+        <rect className="stock" x={10} y={90 - displayHeight} width={displayWidth} height={displayHeight} />
+        <circle className="origin" cx={10} cy={90} r={1} />
+      </svg>
+      <p>幅：{width} mm / 長さ：{height} mm / 深さ：{depth} mm</p>
+    </>
+  )
+}
 
 export function ToolpathPreview({ plan }: { readonly plan: FacingPlan | null }) {
   if (!plan) return <p>工具経路はまだ生成されていません。</p>

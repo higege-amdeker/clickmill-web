@@ -17,13 +17,17 @@ function check(label: string) {
   fireEvent.click(screen.getByLabelText(label, { exact: true }))
 }
 
+function openGenerationSettings() {
+  fireEvent.click(screen.getByText('工具経路・NC生成の設定'))
+}
+
 function preparePlan() {
+  openGenerationSettings()
   const inputs: Record<string, string> = {
     'ワーク幅（mm）': '20', 'ワーク長さ（mm）': '10', '工具径（mm）': '4', 'ピックフィード（mm）': '2',
     '総切込み深さ（mm）': '2.5', '1回の最大切込み（mm）': '1', '安全高さ（mm）': '10',
     '退避高さ（mm）': '5', 'XY切削送り（mm/min）': '300', 'Z切削送り（mm/min）': '100',
     '主軸回転数（rpm）': '8000', '初期X（mm）': '0', '初期Y（mm）': '0', '初期Z（mm）': '10',
-    '走査線上限（最大2000）': '100', '深さパス上限（最大1000）': '100', '移動数上限（最大10000）': '1000',
   }
   for (const [label, value] of Object.entries(inputs)) fill(label, value)
   check('初期XYZ位置を確認しました')
@@ -60,8 +64,24 @@ function ncText() {
 }
 
 describe('面出し画面の統合', () => {
+  it('加工範囲だけを入力してプレビューでき、不正値では表示しない', () => {
+    render(<App />)
+    expect(screen.getByText('工具経路・NC生成の設定').closest('details')?.open).toBe(false)
+    fill('ワーク幅（mm）', '20')
+    fill('ワーク長さ（mm）', '10')
+    fill('総切込み深さ（mm）', '2')
+    expect(screen.getByRole('img', { name: '加工範囲プレビュー' })).toBeTruthy()
+    expect(screen.getByText('幅：20 mm / 長さ：10 mm / 深さ：2 mm')).toBeTruthy()
+    fill('ワーク幅（mm）', '0')
+    expect(screen.queryByRole('img', { name: '加工範囲プレビュー' })).toBeNull()
+    expect(screen.getByText(/幅・長さ・深さに0より大きい数値/)).toBeTruthy()
+    fill('ワーク幅（mm）', 'Infinity')
+    expect(screen.queryByRole('img', { name: '加工範囲プレビュー' })).toBeNull()
+  })
+
   it('UI-001〜003,005: 11項目を表示し、空欄・不正値を拒否する', () => {
     render(<App />)
+    openGenerationSettings()
     for (const label of [
       'ワーク幅（mm）', 'ワーク長さ（mm）', '工具径（mm）', 'ピックフィード（mm）', '総切込み深さ（mm）',
       '1回の最大切込み（mm）', '安全高さ（mm）', '退避高さ（mm）', 'XY切削送り（mm/min）',
@@ -79,6 +99,9 @@ describe('面出し画面の統合', () => {
   it('UI-004,006〜009: 実際の経路を作り、XYと深さを表示する', () => {
     render(<App />)
     preparePlan()
+    expect(screen.queryByLabelText('走査線上限（最大2000）')).toBeNull()
+    expect(screen.queryByLabelText('深さパス上限（最大1000）')).toBeNull()
+    expect(screen.queryByLabelText('移動数上限（最大10000）')).toBeNull()
     const svg = screen.getByRole('img', { name: '工具経路XYプレビュー' })
     expect(svg.querySelector('rect.stock')).not.toBeNull()
     expect(svg.querySelectorAll('line.rapid').length).toBeGreaterThan(0)

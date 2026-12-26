@@ -3,7 +3,7 @@ import { emptyFacingForm, facingFields, validateFacingForm } from './features/fa
 import type { FacingField, FacingFieldErrors, FacingFormValues } from './features/facing/facingForm'
 import { createFacingPlan, emptyPlanningForm } from './features/facing/planning'
 import type { FacingPlan, PlanningForm } from './features/facing/planning'
-import { ToolpathPreview } from './features/facing/ToolpathPreview'
+import { FacingAreaPreview, ToolpathPreview } from './features/facing/ToolpathPreview'
 import { emptyPostprocessForm, generateNc } from './features/facing/postprocessForm'
 import type { PostprocessForm } from './features/facing/postprocessForm'
 import { PostprocessSettings } from './features/facing/PostprocessSettings'
@@ -123,12 +123,31 @@ function App() {
         <p role="status">状態：{status}</p>
       </header>
       <p className="warning">出力は汎用NCの下書きです。実機使用前に制御装置の確認、シミュレーション、乾式運転が必要です。</p>
-      <div className="columns"><div>
+      <div className="columns">
       <section className="panel" aria-labelledby="parameters-heading">
-        <h2 id="parameters-heading">加工条件</h2>
-        <p>安全高さと退避高さは実機の安全性を保証しません。</p>
+        <h2 id="parameters-heading">加工範囲</h2>
+        <p>ワーク左下をXY原点、上面をZ0とします。</p>
         <div className="field-grid">
-          {facingFields.map(({ key, label, unit }) => (
+          {facingFields.filter(({ key }) => key === 'width' || key === 'height' || key === 'depth').map(({ key, label, unit }) => (
+            <div className="field" key={key}>
+              <label htmlFor={key}>{label}（{unit}）</label>
+              <input id={key} type="text" inputMode="decimal" value={values[key]}
+                aria-invalid={Boolean(errors[key])} aria-describedby={errors[key] ? `${key}-error` : undefined}
+                onChange={(event) => updateField(key, event.target.value)} />
+              {errors[key] && <span className="error" id={`${key}-error`}>{errors[key]}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="panel"><h2>加工範囲プレビュー</h2><FacingAreaPreview values={values} /></section>
+      </div>
+      <details className="panel">
+      <summary>工具経路・NC生成の設定</summary>
+      <p>工具経路やNCを生成するには、以下の条件と安全確認が必要です。安全高さと退避高さは実機の安全性を保証しません。</p>
+      <section className="panel" aria-labelledby="tool-conditions-heading">
+        <h2 id="tool-conditions-heading">工具・切削条件</h2>
+        <div className="field-grid">
+          {facingFields.filter(({ key }) => key !== 'width' && key !== 'height' && key !== 'depth').map(({ key, label, unit }) => (
             <div className="field" key={key}>
               <label htmlFor={key}>{label}（{unit}）</label>
               <input id={key} type="text" inputMode="decimal" value={values[key]}
@@ -140,12 +159,11 @@ function App() {
         </div>
       </section>
       <section className="panel">
-        <h2>初期位置と処理上限</h2>
-        <p>初期位置はワーク座標です。処理上限は画面保護用で、機械の安全限界ではありません。</p>
+        <h2>初期位置</h2>
+        <p>初期位置はワーク座標です。</p>
         <div className="field-grid">
           {([
             ['initialX', '初期X（mm）'], ['initialY', '初期Y（mm）'], ['initialZ', '初期Z（mm）'],
-            ['maxScanlines', '走査線上限（最大2000）'], ['maxDepthPasses', '深さパス上限（最大1000）'], ['maxMoves', '移動数上限（最大10000）'],
           ] as const).map(([key, label]) => (
             <div className="field" key={key}><label htmlFor={key}>{label}</label>
               <input id={key} type="text" inputMode="decimal" value={planning[key]}
@@ -158,7 +176,7 @@ function App() {
           onChange={(event) => updatePlanning({ accessVerified: event.target.checked })} /> 初期アクセス経路を確認しました</label>
       </section>
       <PostprocessSettings value={settings} onChange={(value) => { setSettings(value); invalidate(false) }} />
-      </div><section className="panel"><h2>工具経路プレビュー</h2><ToolpathPreview plan={plan?.value ?? null} /></section></div>
+      <section className="panel"><h2>工具経路プレビュー</h2><ToolpathPreview plan={plan?.value ?? null} /></section>
       <section className="panel"><h2>生成</h2>
         {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
         <button type="button" onClick={generate}>工具経路生成</button>
@@ -168,6 +186,7 @@ function App() {
           <textarea id="nc-preview" readOnly rows={12} value={nc?.revision === revision ? nc.text : ''} />
         </label>
       </section>
+      </details>
     </main>
   )
 }
