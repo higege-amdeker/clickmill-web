@@ -22,12 +22,6 @@ export function PostprocessSettings({ value, onChange }: Props) {
             onChange={(event) => onChange({ ...value, clockwiseConfirmed: event.target.checked })} /> 時計回りM3を確認しました</label>
         </>}
       </section>
-      <section className="panel">
-        <h2>NC出力</h2>
-        <div className="field"><label htmlFor="fileName">NCファイル名</label>
-          <input id="fileName" type="text" value={value.fileName}
-            onChange={(event) => onChange({ ...value, fileName: event.target.value })} /></div>
-      </section>
     </>
   )
 }

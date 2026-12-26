@@ -67,6 +67,8 @@ describe('面出し画面の統合', () => {
   it('UI-001〜003,005: 11項目を表示し、空欄・不正値を拒否する', () => {
     render(<App />)
     openGenerationSettings()
+    expect(screen.getByLabelText('NCファイル名').closest('section')?.querySelector('h2')?.textContent).toBe('生成')
+    expect(screen.queryByRole('heading', { name: 'NC出力' })).toBeNull()
     expect(screen.queryByText('機械セットアップと安全確認')).toBeNull()
     expect(screen.queryByText('制御装置の対応確認')).toBeNull()
     expect(screen.queryByText('G21 に対応')).toBeNull()

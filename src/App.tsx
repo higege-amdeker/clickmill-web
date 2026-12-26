@@ -156,6 +156,13 @@ function App() {
       <PostprocessSettings value={settings} onChange={(value) => { setSettings(value); invalidate(false) }} />
       <section className="panel"><h2>生成</h2>
         {messages.length > 0 && <ul className="error" role="alert">{messages.map((message, index) => <li key={index}>{message}</li>)}</ul>}
+        <div className="field"><label htmlFor="fileName">NCファイル名</label>
+          <input id="fileName" type="text" value={settings.fileName}
+            onChange={(event) => {
+              const fileName = event.target.value
+              setSettings((current) => ({ ...current, fileName }))
+              invalidate(false)
+            }} /></div>
         <button type="button" onClick={generate}>工具経路生成</button>
         <button type="button" onClick={handleGenerateNc}>NC生成</button>
         <button type="button" onClick={downloadNc} disabled={!nc || nc.revision !== revision}>.ncダウンロード</button>
