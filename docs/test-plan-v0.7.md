@@ -10,7 +10,7 @@ Use Vitest. Test pure functions and exact string fixtures.
 | NC-004 | output name `part` | `part.nc` |
 | NC-005 | spindle OFF | no S, M3, M5 |
 | NC-006 | spindle ON, verified 12000 rpm | S12000 M3 before cutting, M5 after retraction |
-| NC-007 | spindle ON without rpm/approval | reject |
+| NC-007 | spindle ON without valid rpm | reject |
 | NC-008 | NaN / Infinity coordinates | reject |
 | NC-009 | XY rapid with current Z below retractZ | reject |
 | NC-010 | unknown start Z | reject rapid safety assumption |

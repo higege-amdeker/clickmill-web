@@ -29,6 +29,6 @@ Interaction:
 ## v0.7 facing screen
 - Enter all facing parameters. Toolpath generation reports parameter validation errors when requested.
 - The single preview shows the stock after dimensions are entered and overlays the tool-center path after generation; it is not a collision simulation. The displayed depths come from the generated path.
-- Confirm spindle operation before requesting NC output. Controller command compatibility, machine start position, the first move from that position, machine limits and clearances are not validated by the application.
+- A single checkbox controls whether spindle commands are included; when enabled, a valid RPM is required, with no additional spindle confirmation checkbox. Controller command compatibility, machine start position, the first move from that position, machine limits and clearances are not validated by the application.
 - Parameter or planning changes discard the toolpath and NC; other NC input changes discard the NC. Changing a value back does not restore old output.
 - Download uses only the current successful postprocessor result. Confirm controller compatibility and perform independent simulation and dry-run checks before machine use.

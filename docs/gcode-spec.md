@@ -16,7 +16,7 @@ Draft generic profile, **not certified for any CNC controller**. The operator mu
 ## Optional spindle
 - `outputSpindleCommands` defaults false.
 - When false, emit no `S`, `M3`, or `M5`; UI must warn spindle management is external.
-- When true, require valid `spindleRpm` and explicit operator confirmation of clockwise spindle mode. Controller compatibility for `S`, `M3`, and `M5` is not checked by the application and must be verified independently before machine use. Emit `S{rpm} M3` before cutting and `M5` after final retraction, before `M2`. No unsupported spindle-wait/dwell assumption.
+- When true, require a valid `spindleRpm`. The UI checkbox alone enables spindle output; no additional spindle confirmation is required. Controller compatibility for `S`, `M3`, and `M5` is not checked by the application and must be verified independently before machine use. Emit `S{rpm} M3` before cutting and `M5` after final retraction, before `M2`. No unsupported spindle-wait/dwell assumption.
 - Do not assume spindle is running, nor assume `M3` completion means it has reached speed. Machine-specific readiness is outside generic profile.
 
 ## Motion serialization

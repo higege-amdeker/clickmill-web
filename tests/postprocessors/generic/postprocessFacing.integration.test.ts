@@ -18,10 +18,9 @@ function fixture(): GenericFacingPostprocessorInput {
     toolpath: generated.toolpath,
     options: {
       coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false,
-      spindleRpm: 8000, clockwiseSpindleConfirmed: true,
+      spindleRpm: 8000,
     },
     fileName: 'facing',
-    spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: true },
   }
 }
 
@@ -134,7 +133,6 @@ describe('facing generator to generic postprocessor integration', () => {
     expect(onNc.motions).toEqual(offNc.motions)
     expectMatchingMoves(onNc.motions, off.toolpath)
     expect(offNc.lines.some((line) => /^(?:S|M3|M5)/.test(line))).toBe(false)
-    expectFailure({ ...off, spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: false } }, 'external-spindle-unconfirmed')
   })
 
   it('NC-010: rejects XY rapid below retractZ', () => {
@@ -154,7 +152,7 @@ describe('facing generator to generic postprocessor integration', () => {
     expectFailure(invalidPath, 'rapid-downward')
   })
 
-  it('NC-016: generates spindle commands without controller compatibility declarations', () => {
+  it('NC-016: generates spindle commands without extra confirmation fields', () => {
     const value = fixture()
     const result = postprocessFacing({
       ...value,

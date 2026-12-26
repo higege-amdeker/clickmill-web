@@ -26,7 +26,6 @@ export interface GenericGCodeOptions {
   fileExtension: '.nc';
   outputSpindleCommands: boolean;
   spindleRpm?: number;
-  clockwiseSpindleConfirmed?: boolean;
 }
 
 export type PostResult =
@@ -40,7 +39,7 @@ The actual project types must reconcile with existing `data-model.md` rather tha
 1. Domain: finite positive dimensions, depth, feeds, stepOver <= toolDiameter, safeZ >= retractZ > 0.
 2. IR: ordered moves, valid feeds and rapid-height rules. The first move's actual machine starting state and all controller compatibility are outside application validation.
 3. Quantization: round to three decimals, normalize -0 and reject moves collapsed by rounding when this changes cutting coverage or depth.
-4. Spindle: readiness and optional clockwise mode checks, plus output ordering.
+4. Spindle: optional commands are controlled by one output flag; require a valid RPM only when enabled.
 5. Serialize deterministically; avoid locale-dependent formatting.
 6. Mark generated output as generic draft unless the explicit machine profile and external review requirements are satisfied.
 

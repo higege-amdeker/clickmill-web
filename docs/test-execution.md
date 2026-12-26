@@ -24,7 +24,7 @@ W=20, L=10, T=5, D=4, stepover=4, totalDepth=2.5, stepDown=1:
 
 ## Postprocessor golden checks
 - LF-only, trailing newline, `.nc`, X/Y/Z/F fixed three decimals, no `-0.000`.
-- Optional spindle OFF: no S/M3/M5. ON: validated RPM, S/M3 before cut, M5 after final retract.
+- Optional spindle OFF: no S/M3/M5. ON: validated RPM, S/M3 before cut, M5 after final retract; no additional spindle confirmation is required.
 - No XY rapid below retractZ; no downward rapid; reject rounding-induced unsafe changes.
 - Reject stale generated NC after any input or postprocessor option changes.
 

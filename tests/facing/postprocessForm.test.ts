@@ -14,23 +14,23 @@ function plan() {
 }
 
 describe('postprocessor form integration', () => {
-  it('requires spindle declarations before generating NC', () => {
+  it('generates NC without extra spindle confirmations', () => {
     const value = emptyPostprocessForm()
     value.fileName = 'part'
     const result = generateNc(plan(), value)
-    expect(result.ok).toBe(false)
-    if (!result.ok) {
-      expect(result.errors).toContainEqual(expect.stringContaining('主軸'))
-      expect(result.errors).not.toContainEqual(expect.stringContaining('制御装置'))
-    }
+    expect(result).toMatchObject({ ok: true, fileName: 'part.nc', ncText: expect.not.stringMatching(/(?:^|\s)(?:S\d+|M3|M5)(?:\s|$)/) })
   })
 
-  it('generates NC without machine setup declarations', () => {
+  it('outputs spindle commands when the checkbox is enabled without extra confirmations', () => {
     const value = emptyPostprocessForm()
-    value.readinessProcedureConfirmed = true
-    value.externalManagementConfirmed = true
+    value.spindleOn = true
     value.fileName = 'part'
     const result = generateNc(plan(), value)
-    expect(result).toMatchObject({ ok: true, fileName: 'part.nc', ncText: expect.stringContaining('G21 G90 G17') })
+    expect(result).toMatchObject({
+      ok: true,
+      fileName: 'part.nc',
+      ncText: expect.stringContaining('S8000 M3'),
+    })
+    if (result.ok) expect(result.ncText).toContain('M5\nM2\n')
   })
 })

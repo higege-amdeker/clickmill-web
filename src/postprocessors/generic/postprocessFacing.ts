@@ -23,8 +23,8 @@ function serialize(toolpath: Toolpath, spindleSpeed: string | undefined): string
 }
 
 /**
- * Produces a generic draft after validating toolpath integrity and spindle
- * procedure. The result is not proof of machine safety or controller compatibility.
+ * Produces a generic draft after validating toolpath integrity. Optional spindle
+ * output does not establish machine safety or controller compatibility.
  */
 export function postprocessFacing(input: GenericFacingPostprocessorInput): PostprocessorResult {
   const issues: PostprocessorIssue[] = []
@@ -43,13 +43,12 @@ export function postprocessFacing(input: GenericFacingPostprocessorInput): Postp
 
   const options = input.options
   if (!options || options.coordinateDecimals !== 3 || options.fileExtension !== '.nc' ||
-    typeof options.outputSpindleCommands !== 'boolean' ||
-    (options.clockwiseSpindleConfirmed !== undefined && typeof options.clockwiseSpindleConfirmed !== 'boolean')) {
+    typeof options.outputSpindleCommands !== 'boolean') {
     issues.push({ code: 'options-invalid', message: 'Generic postprocessor options are invalid.' })
   }
 
   let configuredSpindleSpeed: string | undefined
-  if (options?.spindleRpm !== undefined) {
+  if (options?.outputSpindleCommands && options.spindleRpm !== undefined) {
     try {
       configuredSpindleSpeed = formatSpindleSpeed(options.spindleRpm)
     } catch (error) {
@@ -79,19 +78,6 @@ export function postprocessFacing(input: GenericFacingPostprocessorInput): Postp
     parameters: { ...input.parameters },
   })
   if (!safetyResult.ok) return { ok: false, issues: safetyResult.issues }
-
-  if (input.spindleOperation?.readinessProcedureConfirmed !== true) {
-    issues.push({ code: 'spindle-procedure-unconfirmed', message: 'A spindle readiness procedure must be confirmed.' })
-  }
-
-  if (options.outputSpindleCommands) {
-    if (options.clockwiseSpindleConfirmed !== true) {
-      issues.push({ code: 'spindle-mode-unconfirmed', message: 'Clockwise spindle mode must be confirmed.' })
-    }
-  } else if (input.spindleOperation?.externalManagementConfirmed !== true) {
-    issues.push({ code: 'external-spindle-unconfirmed', message: 'External spindle management must be confirmed when spindle commands are disabled.' })
-  }
-  if (issues.length > 0) return { ok: false, issues }
 
   if (fileName === undefined) {
     return { ok: false, issues: [{ code: 'filename-invalid', message: 'An NC filename is required.' }] }

@@ -6,16 +6,12 @@ import type { FacingPlan } from './planning'
 
 export interface PostprocessForm {
   spindleOn: boolean
-  clockwiseConfirmed: boolean
-  readinessProcedureConfirmed: boolean
-  externalManagementConfirmed: boolean
   fileName: string
 }
 
 export function emptyPostprocessForm(): PostprocessForm {
   return {
-    spindleOn: false, clockwiseConfirmed: false,
-    readinessProcedureConfirmed: false, externalManagementConfirmed: false, fileName: '',
+    spindleOn: false, fileName: '',
   }
 }
 
@@ -33,13 +29,8 @@ export function buildPostprocessInput(plan: FacingPlan, form: PostprocessForm): 
         ...DEFAULT_GENERIC_GCODE_OPTIONS,
         outputSpindleCommands: form.spindleOn,
         spindleRpm: plan.parameters.spindleRPM,
-        clockwiseSpindleConfirmed: form.clockwiseConfirmed,
       },
       fileName: form.fileName,
-      spindleOperation: {
-        readinessProcedureConfirmed: form.readinessProcedureConfirmed,
-        externalManagementConfirmed: form.externalManagementConfirmed,
-      },
     },
   }
 }
@@ -56,9 +47,6 @@ export function generateNc(plan: FacingPlan, form: PostprocessForm) {
 
     function describeIssue(issue: PostprocessorIssue): string {
       const messages: Record<string, string> = {
-        'spindle-procedure-unconfirmed': '主軸準備手順の確認が必要です。',
-        'external-spindle-unconfirmed': '外部での主軸管理の確認が必要です。',
-        'spindle-mode-unconfirmed': '時計回りM3を確認してください。',
         'spindle-speed-invalid': '主軸回転数は正の整数で入力してください。',
         'filename-invalid': 'NCファイル名を確認してください（空欄、パス、予約名などは使用できません）。',
       }

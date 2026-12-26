@@ -34,9 +34,6 @@ function preparePlan() {
 }
 
 function preparePostprocessSettings() {
-  for (const label of [
-    '主軸準備手順を確認しました', '主軸を外部で管理します',
-  ]) check(label)
   fill('NCファイル名', 'facing')
 }
 
@@ -116,26 +113,23 @@ describe('面出し画面の統合', () => {
     expect((screen.getByRole('button', { name: '.ncダウンロード' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('UI-011,013〜015: NC生成後の設定・主軸変更は古いNCを破棄する', () => {
+  it('UI-011,013〜015: NC生成後の主軸指令チェック変更は古いNCを破棄する', () => {
     render(<App />)
     preparePlan()
     preparePostprocessSettings()
     generateNc()
     expect(ncText()).toMatch(/^G21 G90 G17\n/)
-    check('主軸準備手順を確認しました')
+    expect(ncText()).not.toMatch(/^(?:S\d+|M3|M5)$/m)
+    check('主軸指令を出力（S / M3 / M5）')
     expect(ncText()).toBe('')
     generateNc()
-    expect(ncText()).toBe('')
-    expect(screen.getByRole('alert').textContent).toContain('主軸準備手順')
-    check('主軸準備手順を確認しました')
+    expect(ncText()).toContain('S8000 M3\n')
+    expect(ncText()).toContain('M5\nM2\n')
+    check('主軸指令を出力（S / M3 / M5）')
     expect(ncText()).toBe('')
     generateNc()
     expect(ncText()).not.toBe('')
-    check('主軸指令を出力（S / M3 / M5）')
-    expect(ncText()).toBe('')
-    check('主軸指令を出力（S / M3 / M5）')
-    generateNc()
-    expect(ncText()).not.toBe('')
+    expect(ncText()).not.toMatch(/^(?:S\d+|M3|M5)$/m)
     fill('ワーク幅（mm）', '21')
     expect(ncText()).toBe('')
     fill('ワーク幅（mm）', '20')
@@ -143,15 +137,16 @@ describe('面出し画面の統合', () => {
     expect(ncText()).toBe('')
   })
 
-  it('主軸ONの確認不足は拒否し、明示確認後のみ指令を出す', () => {
+  it('主軸指令の切り替えに追加確認チェックは不要', () => {
     render(<App />)
     preparePlan()
     preparePostprocessSettings()
-    check('主軸指令を出力（S / M3 / M5）')
     generateNc()
-    expect(ncText()).toBe('')
-    expect(screen.getByRole('alert')).toBeTruthy()
-    check('時計回りM3を確認しました')
+    expect(ncText()).not.toBe('')
+    expect(screen.queryByLabelText('主軸準備手順を確認しました')).toBeNull()
+    expect(screen.queryByLabelText('主軸を外部で管理します')).toBeNull()
+    expect(screen.queryByLabelText('時計回りM3を確認しました')).toBeNull()
+    check('主軸指令を出力（S / M3 / M5）')
     generateNc()
     expect(ncText()).toContain('S8000 M3\n')
     expect(ncText()).toContain('M5\nM2\n')

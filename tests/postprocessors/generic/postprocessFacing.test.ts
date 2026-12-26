@@ -18,7 +18,6 @@ const input: GenericFacingPostprocessorInput = {
   },
   options: { coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false },
   fileName: 'part',
-  spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: true },
 }
 
 describe('postprocessFacing', () => {
@@ -46,7 +45,7 @@ describe('postprocessFacing', () => {
   it('places spindle start before motions and stop after retraction', () => {
     const result = postprocessFacing({
       ...input,
-      options: { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true },
+      options: { ...input.options, outputSpindleCommands: true, spindleRpm: 12000 },
     })
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error('Expected successful postprocessing.')
@@ -57,17 +56,11 @@ describe('postprocessFacing', () => {
     expect(lines.at(-3)).toBe('G1 X22.000 Y-2.000 Z10.000 F100.000')
   })
 
-  it('requires spindle operation confirmations', () => {
-    expect(postprocessFacing({ ...input, spindleOperation: { readinessProcedureConfirmed: false, externalManagementConfirmed: true } }).ok).toBe(false)
-    expect(postprocessFacing({ ...input, spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: false } }).ok).toBe(false)
-  })
-
   it('rejects spindle-on without each required condition', () => {
-    const on = { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true }
+    const on = { ...input.options, outputSpindleCommands: true, spindleRpm: 12000 }
     for (const options of [
       { ...on, spindleRpm: undefined },
       { ...on, spindleRpm: 1.5 },
-      { ...on, clockwiseSpindleConfirmed: false },
     ]) {
       expect(postprocessFacing({ ...input, options }).ok).toBe(false)
     }
@@ -83,7 +76,7 @@ describe('postprocessFacing', () => {
       { ...input, fileName: '' },
       { ...input, options: invalidDecimals },
       { ...input, options: invalidExtension },
-      { ...input, options: { ...input.options, spindleRpm: NaN } },
+      { ...input, options: { ...input.options, outputSpindleCommands: true, spindleRpm: NaN } },
       { ...input, toolpath: { moves: [] } },
       { ...input, toolpath: { moves: new Array(4) } },
     ]
