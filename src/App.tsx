@@ -121,7 +121,7 @@ function App() {
           <section className="panel" aria-labelledby="tool-conditions-heading">
             <h2 id="tool-conditions-heading">工具・切削条件</h2>
             <div className="field-grid">
-              {facingFields.filter(({ key }) => key !== 'width' && key !== 'height' && key !== 'depth').map(({ key, label, unit }) => (
+              {facingFields.filter(({ key }) => key !== 'width' && key !== 'height' && key !== 'depth' && key !== 'safeZ' && key !== 'retractZ').map(({ key, label, unit }) => (
                 <div className="field" key={key}>
                   <label htmlFor={key}>{label}（{unit}）</label>
                   <input id={key} type="text" inputMode="decimal" value={values[key]}
@@ -145,7 +145,7 @@ function App() {
             <h2 id="parameters-heading">加工範囲</h2>
             <p>ワーク左下をXY原点、上面をZ0とします。</p>
             <div className="field-grid">
-              {facingFields.filter(({ key }) => key === 'width' || key === 'height' || key === 'depth').map(({ key, label, unit }) => (
+              {facingFields.filter(({ key }) => key === 'width' || key === 'height' || key === 'depth' || key === 'safeZ' || key === 'retractZ').map(({ key, label, unit }) => (
                 <div className="field" key={key}>
                   <label htmlFor={key}>{label}（{unit}）</label>
                   <input id={key} type="text" inputMode="decimal" value={values[key]}

@@ -2,7 +2,7 @@
 
 Single-page layout:
 - Left column: tool and cutting conditions, including spindle command output.
-- Center column: machining area inputs and NC generation controls.
+- Center column: machining area inputs, including safe and retract heights, and NC generation controls.
 - Right column: merged machining-area and toolpath preview.
 - Columns stack vertically on narrow screens.
 
