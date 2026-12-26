@@ -16,9 +16,6 @@ const input: GenericFacingPostprocessorInput = {
       { kind: 'linear', x: 22, y: -2, z: 10, feedRate: 100 },
     ],
   },
-  safety: {
-    initialPosition: { coordinateSystem: 'work', position: { x: 0, y: 0, z: 10 }, confirmed: true },
-  },
   options: { coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false },
   fileName: 'part',
   controllerSupport: { G21: true, G90: true, G17: true, G0: true, G1: true, M2: true },
@@ -88,7 +85,7 @@ describe('postprocessFacing', () => {
     }
   })
 
-  it('rejects invalid filenames, options and missing initial position without returning NC text', () => {
+  it('rejects invalid filenames and options without returning NC text', () => {
     const invalidDecimals = { ...input.options }
     const invalidExtension = { ...input.options }
     Reflect.set(invalidDecimals, 'coordinateDecimals', 2)
@@ -99,7 +96,6 @@ describe('postprocessFacing', () => {
       { ...input, options: invalidDecimals },
       { ...input, options: invalidExtension },
       { ...input, options: { ...input.options, spindleRpm: NaN } },
-      { ...input, safety: undefined },
       { ...input, toolpath: { moves: [] } },
       { ...input, toolpath: { moves: new Array(4) } },
     ]
@@ -111,18 +107,14 @@ describe('postprocessFacing', () => {
     }
   })
 
-  it('propagates safety issues, including quantization failures', () => {
-    const unknownStart = postprocessFacing({ ...input, safety: { ...input.safety, initialPosition: undefined } })
-    expect(unknownStart).toMatchObject({ ok: false, issues: expect.arrayContaining([expect.objectContaining({ code: 'initial-position-unverified' })]) })
+  it('propagates toolpath issues, including quantization failures', () => {
     const rounded = postprocessFacing({ ...input, parameters: { ...input.parameters, depth: 1.0001 } })
     expect(rounded).toMatchObject({ ok: false, issues: expect.arrayContaining([expect.objectContaining({ code: 'depth-unrepresentable' })]) })
     expect(rounded).not.toHaveProperty('ncText')
   })
 
   it('integrates the facing generator without changing its path', () => {
-    const generated = generateFacingToolpath(input.parameters, {
-      initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-    })
+    const generated = generateFacingToolpath(input.parameters)
     expect(generated.ok).toBe(true)
     if (!generated.ok) throw new Error('Expected generated path.')
     const before = structuredClone(generated.toolpath)

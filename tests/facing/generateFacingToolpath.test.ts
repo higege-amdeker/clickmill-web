@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { generateFacingToolpath } from '../../src/domain/facing/generateFacingToolpath'
 import type { FacingParameters } from '../../src/domain/models/FacingParameters'
 import type { ToolpathMove } from '../../src/domain/models/Toolpath'
-import type { FacingGenerationOptions } from '../../src/domain/facing/facingGenerationOptions'
 
 const validParameters: FacingParameters = {
   width: 20,
@@ -18,12 +17,8 @@ const validParameters: FacingParameters = {
   spindleRPM: 8000,
 }
 
-const options: FacingGenerationOptions = {
-  initialState: { x: 100, y: 100, z: 20, accessVerified: true },
-}
-
 const expectSuccess = (parameters = validParameters) => {
-  const result = generateFacingToolpath(parameters, options)
+  const result = generateFacingToolpath(parameters)
   expect(result.ok).toBe(true)
   if (!result.ok) throw new Error('Expected toolpath generation to succeed.')
   return result
@@ -54,31 +49,14 @@ describe('generateFacingToolpath', () => {
     ).map(({ z }) => z)).toEqual([-1, 5, -2, 5, -2.5, 5, 10])
   })
 
-  it('requires an explicit initial state and verified access', () => {
-    expect(generateFacingToolpath(validParameters)).toMatchObject({
-      ok: false,
-      errors: [{ code: 'invalid-initial-state' }],
-    })
-    expect(generateFacingToolpath(validParameters, {
-      ...options,
-      initialState: { ...options.initialState, accessVerified: false },
-    })).toMatchObject({
-      ok: false,
-      errors: [{ code: 'initial-access-unverified' }],
-    })
-    expect(generateFacingToolpath(validParameters, {
-      ...options,
-      initialState: { ...options.initialState, z: 9 },
-    })).toMatchObject({
-      ok: false,
-      errors: [{ code: 'invalid-initial-state' }],
-    })
+  it('generates without requiring an initial machine position', () => {
+    expect(generateFacingToolpath(validParameters).ok).toBe(true)
   })
 
   it('rejects invalid parameters without mutation', () => {
     const parameters = { ...validParameters, width: 0 }
     const before = { ...parameters }
-    expect(generateFacingToolpath(parameters, options)).toMatchObject({
+    expect(generateFacingToolpath(parameters)).toMatchObject({
       ok: false,
       errors: [{ code: 'invalid-parameters' }],
     })
@@ -86,15 +64,15 @@ describe('generateFacingToolpath', () => {
   })
 
   it('rejects geometry whose row or pass counts cannot be represented', () => {
-    expect(generateFacingToolpath({ ...validParameters, height: Number.MAX_VALUE }, options)).toMatchObject({
+    expect(generateFacingToolpath({ ...validParameters, height: Number.MAX_VALUE })).toMatchObject({
       ok: false,
       errors: [{ code: 'geometry-unrepresentable' }],
     })
   })
 
   it('is deterministic for identical inputs', () => {
-    expect(generateFacingToolpath(validParameters, options)).toEqual(
-      generateFacingToolpath(validParameters, options),
+    expect(generateFacingToolpath(validParameters)).toEqual(
+      generateFacingToolpath(validParameters),
     )
   })
 })

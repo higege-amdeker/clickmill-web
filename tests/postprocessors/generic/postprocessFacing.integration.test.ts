@@ -11,18 +11,11 @@ const parameters: FacingParameters = {
 }
 
 function fixture(): GenericFacingPostprocessorInput {
-  // This independent start is part of the test setup, not derived from the first move.
-  const initialPosition = { x: 0, y: 0, z: 10 }
-  const generated = generateFacingToolpath(parameters, {
-    initialState: { ...initialPosition, accessVerified: true },
-  })
+  const generated = generateFacingToolpath(parameters)
   if (!generated.ok) throw new Error('Facing fixture generation failed.')
   return {
     parameters: { ...parameters },
     toolpath: generated.toolpath,
-    safety: {
-      initialPosition: { coordinateSystem: 'work', position: initialPosition, confirmed: true },
-    },
     options: {
       coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false,
       spindleRpm: 8000, clockwiseSpindleConfirmed: true, controllerSpindleCommandsVerified: true,
@@ -145,26 +138,21 @@ describe('facing generator to generic postprocessor integration', () => {
     expectFailure({ ...off, spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: false } }, 'external-spindle-unconfirmed')
   })
 
-  it('NC-009: rejects unknown initial position', () => {
-    const value = fixture()
-    expectFailure({ ...value, safety: { ...value.safety, initialPosition: undefined } }, 'initial-position-unverified')
-  })
-
   it('NC-010: rejects XY rapid below retractZ', () => {
     const value = fixture()
     expectFailure({
       ...value,
-      safety: { ...value.safety, initialPosition: { coordinateSystem: 'work', position: { x: 0, y: 0, z: 4 }, confirmed: true } },
       toolpath: replaceMove(value.toolpath, 0, { kind: 'rapid', x: -2, y: -2, z: 4 }),
     }, 'rapid-below-retract')
   })
 
-  it('NC-011: rejects simultaneous XY and Z rapid in the initial segment', () => {
+  it('NC-011: rejects simultaneous and downward rapid after the first unknown-start move', () => {
     const value = fixture()
-    expectFailure({
-      ...value,
-      safety: { ...value.safety, initialPosition: { coordinateSystem: 'work', position: { x: 0, y: 0, z: 11 }, confirmed: true } },
-    }, 'rapid-simultaneous-axes')
+    const moves = [...value.toolpath.moves]
+    moves[1] = { kind: 'rapid', x: 0, y: 0, z: 9 }
+    const invalidPath = { ...value, toolpath: { moves } }
+    expectFailure(invalidPath, 'rapid-simultaneous-axes')
+    expectFailure(invalidPath, 'rapid-downward')
   })
 
   it('NC-016: rejects spindle ON when controller spindle support is absent', () => {
@@ -209,9 +197,7 @@ describe('facing generator to generic postprocessor integration', () => {
   it('rejects a Y cutting transition exceeding stepover only after quantization', () => {
     const value = fixture()
     const changed = { ...value.parameters, stepover: 2.0004 }
-    const generated = generateFacingToolpath(changed, {
-      initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-    })
+    const generated = generateFacingToolpath(changed)
     if (!generated.ok) throw new Error('Facing fixture generation failed.')
     expectFailure({ ...value, parameters: changed, toolpath: generated.toolpath }, 'quantized-stepover-exceeded')
   })
@@ -219,9 +205,7 @@ describe('facing generator to generic postprocessor integration', () => {
   it('accepts quantized decimal transitions exactly equal to stepover', () => {
     const value = fixture()
     const changed = { ...value.parameters, stepover: 0.3 }
-    const generated = generateFacingToolpath(changed, {
-      initialState: { x: 0, y: 0, z: 10, accessVerified: true },
-    })
+    const generated = generateFacingToolpath(changed)
     if (!generated.ok) throw new Error('Facing fixture generation failed.')
     expect(postprocessFacing({ ...value, parameters: changed, toolpath: generated.toolpath }).ok).toBe(true)
   })

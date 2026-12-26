@@ -30,12 +30,12 @@ export function FacingAreaPreview({ values }: { readonly values: FacingFormValue
 export function ToolpathPreview({ plan }: { readonly plan: FacingPlan | null }) {
   if (!plan) return <p>工具経路はまだ生成されていません。</p>
 
-  const { parameters, toolpath, initialPosition } = plan
+  const { parameters, toolpath } = plan
   const radius = parameters.toolDiameter / 2
-  let minX = Math.min(-radius, parameters.width + radius, initialPosition.x)
-  let maxX = Math.max(-radius, parameters.width + radius, initialPosition.x)
-  let minY = Math.min(-radius, parameters.height + radius, initialPosition.y)
-  let maxY = Math.max(-radius, parameters.height + radius, initialPosition.y)
+  let minX = -radius
+  let maxX = parameters.width + radius
+  let minY = -radius
+  let maxY = parameters.height + radius
   const depthSet = new Set<number>()
   for (const move of toolpath.moves) {
     minX = Math.min(minX, move.x)
@@ -61,7 +61,9 @@ export function ToolpathPreview({ plan }: { readonly plan: FacingPlan | null }) 
         <rect className="stock" x={0} y={-parameters.height} width={parameters.width} height={parameters.height} />
         <circle className="origin" cx={0} cy={0} r={Math.max(radius * 0.12, padding * 0.2)} />
         {toolpath.moves.map((move, index) => {
-          const previous = index === 0 ? initialPosition : toolpath.moves[index - 1]
+          if (index === 0) return null
+          const previous = toolpath.moves[index - 1]
+          if (!previous) return null
           if (previous.x === move.x && previous.y === move.y) return null
           return <line key={index} className={move.kind} x1={previous.x} y1={-previous.y} x2={move.x} y2={-move.y} />
         })}

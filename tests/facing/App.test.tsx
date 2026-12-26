@@ -27,11 +27,9 @@ function preparePlan() {
     'ワーク幅（mm）': '20', 'ワーク長さ（mm）': '10', '工具径（mm）': '4', 'ピックフィード（mm）': '2',
     '総切込み深さ（mm）': '2.5', '1回の最大切込み（mm）': '1', '安全高さ（mm）': '10',
     '退避高さ（mm）': '5', 'XY切削送り（mm/min）': '300', 'Z切削送り（mm/min）': '100',
-    '主軸回転数（rpm）': '8000', '初期X（mm）': '0', '初期Y（mm）': '0', '初期Z（mm）': '10',
+    '主軸回転数（rpm）': '8000',
   }
   for (const [label, value] of Object.entries(inputs)) fill(label, value)
-  check('初期XYZ位置を確認しました')
-  check('初期アクセス経路を確認しました')
   fireEvent.click(screen.getByRole('button', { name: '工具経路生成' }))
 }
 
@@ -71,7 +69,8 @@ describe('面出し画面の統合', () => {
     render(<App />)
     openGenerationSettings()
     expect(screen.queryByText('機械セットアップと安全確認')).toBeNull()
-    expect(screen.getByText(/機械限界や治具との干渉は検証しません/)).toBeTruthy()
+    expect(screen.getByText(/開始時の移動は検証しません/)).toBeTruthy()
+    expect(screen.queryByText('初期位置')).toBeNull()
     for (const label of [
       'ワーク幅（mm）', 'ワーク長さ（mm）', '工具径（mm）', 'ピックフィード（mm）', '総切込み深さ（mm）',
       '1回の最大切込み（mm）', '安全高さ（mm）', '退避高さ（mm）', 'XY切削送り（mm/min）',

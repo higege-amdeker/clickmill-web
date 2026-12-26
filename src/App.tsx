@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react'
 import { emptyFacingForm, facingFields, validateFacingForm } from './features/facing/facingForm'
 import type { FacingField, FacingFieldErrors, FacingFormValues } from './features/facing/facingForm'
-import { createFacingPlan, emptyPlanningForm } from './features/facing/planning'
-import type { FacingPlan, PlanningForm } from './features/facing/planning'
+import { createFacingPlan } from './features/facing/planning'
+import type { FacingPlan } from './features/facing/planning'
 import { FacingAreaPreview, ToolpathPreview } from './features/facing/ToolpathPreview'
 import { emptyPostprocessForm, generateNc } from './features/facing/postprocessForm'
 import type { PostprocessForm } from './features/facing/postprocessForm'
@@ -13,7 +13,6 @@ function App() {
   const [values, setValues] = useState<FacingFormValues>({ ...emptyFacingForm })
   const [errors, setErrors] = useState<FacingFieldErrors>({})
   const [status, setStatus] = useState('未生成')
-  const [planning, setPlanning] = useState<PlanningForm>({ ...emptyPlanningForm })
   const [plan, setPlan] = useState<{ value: FacingPlan; revision: number } | null>(null)
   const [settings, setSettings] = useState<PostprocessForm>(emptyPostprocessForm)
   const [nc, setNc] = useState<{ text: string; fileName: string; revision: number } | null>(null)
@@ -42,11 +41,6 @@ function App() {
     invalidate(true)
   }
 
-  function updatePlanning(update: Partial<PlanningForm>) {
-    setPlanning((current) => ({ ...current, ...update }))
-    invalidate(true)
-  }
-
   function generate() {
     setPlan(null)
     clearNc()
@@ -63,7 +57,7 @@ function App() {
       return
     }
     setErrors({})
-    const generated = createFacingPlan(result.parameters, planning)
+    const generated = createFacingPlan(result.parameters)
     if (!generated.ok) {
       setMessages(generated.errors)
       setStatus('工具経路エラー')
@@ -143,7 +137,7 @@ function App() {
       </div>
       <details className="panel">
       <summary>工具経路・NC生成の設定</summary>
-      <p>工具経路やNCの生成には、加工条件、初期位置、制御装置と主軸の確認が必要です。機械限界や治具との干渉は検証しません。安全高さと退避高さは実機の安全性を保証しません。</p>
+      <p>工具経路やNCの生成には加工条件、制御装置と主軸の確認が必要です。機械の開始位置・機械限界・治具との干渉・開始時の移動は検証しません。安全高さと退避高さは実機の安全性を保証しません。</p>
       <p>工具経路に画面処理上限はありません。大きな加工条件では、生成やプレビューに時間がかかり、ブラウザーのメモリを多く使用する場合があります。</p>
       <section className="panel" aria-labelledby="tool-conditions-heading">
         <h2 id="tool-conditions-heading">工具・切削条件</h2>
@@ -158,23 +152,6 @@ function App() {
             </div>
           ))}
         </div>
-      </section>
-      <section className="panel">
-        <h2>初期位置</h2>
-        <p>初期位置はワーク座標です。</p>
-        <div className="field-grid">
-          {([
-            ['initialX', '初期X（mm）'], ['initialY', '初期Y（mm）'], ['initialZ', '初期Z（mm）'],
-          ] as const).map(([key, label]) => (
-            <div className="field" key={key}><label htmlFor={key}>{label}</label>
-              <input id={key} type="text" inputMode="decimal" value={planning[key]}
-                onChange={(event) => updatePlanning({ [key]: event.target.value })} /></div>
-          ))}
-        </div>
-        <label className="check"><input type="checkbox" checked={planning.initialConfirmed}
-          onChange={(event) => updatePlanning({ initialConfirmed: event.target.checked })} /> 初期XYZ位置を確認しました</label>
-        <label className="check"><input type="checkbox" checked={planning.accessVerified}
-          onChange={(event) => updatePlanning({ accessVerified: event.target.checked })} /> 初期アクセス経路を確認しました</label>
       </section>
       <PostprocessSettings value={settings} onChange={(value) => { setSettings(value); invalidate(false) }} />
       <section className="panel"><h2>工具経路プレビュー</h2><ToolpathPreview plan={plan?.value ?? null} /></section>

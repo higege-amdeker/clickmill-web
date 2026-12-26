@@ -78,7 +78,6 @@ export function postprocessFacing(input: GenericFacingPostprocessorInput): Postp
   const safetyResult = validatePostprocessSafety({
     toolpath,
     parameters: { ...input.parameters },
-    safety: input.safety,
   })
   if (!safetyResult.ok) return { ok: false, issues: safetyResult.issues }
 

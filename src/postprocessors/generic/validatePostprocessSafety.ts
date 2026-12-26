@@ -3,18 +3,10 @@ import { validateFacing } from '../../domain/validation/validateFacing'
 import { formatCoordinate, formatFeed } from './formatNumber'
 import { quantizedStepoverExceeded, validateFacingLinearSegment } from './facingSafety'
 import type { PostprocessorIssue } from './types'
-import type {
-  PostprocessSafetyContext,
-  PostprocessSafetyInput,
-  PostprocessSafetyResult,
-} from './safetyTypes'
+import type { PostprocessSafetyInput, PostprocessSafetyResult } from './safetyTypes'
 
 type Axis = 'x' | 'y' | 'z'
 const axes: readonly Axis[] = ['x', 'y', 'z']
-
-type ConfirmedContext = PostprocessSafetyContext & {
-  readonly initialPosition: NonNullable<PostprocessSafetyContext['initialPosition']>
-}
 
 const isFinitePosition = (position: ToolpathCoordinate | undefined): position is ToolpathCoordinate =>
   position !== undefined && position !== null && axes.every((axis) => Number.isFinite(position[axis]))
@@ -27,20 +19,6 @@ function issue(
   position?: ToolpathCoordinate,
 ): void {
   issues.push({ code, message, ...(moveIndex === undefined ? {} : { moveIndex }), ...(position === undefined ? {} : { position: { ...position } }) })
-}
-
-function validateContext(
-  safety: PostprocessSafetyContext | undefined,
-  issues: PostprocessorIssue[],
-): safety is ConfirmedContext {
-  const initial = safety?.initialPosition
-  if (!initial || initial.coordinateSystem !== 'work' || initial.confirmed !== true) {
-    issue(issues, 'initial-position-unverified', 'A confirmed initial XYZ in work coordinates is required.')
-  } else if (!isFinitePosition(initial.position)) {
-    issue(issues, 'initial-position-invalid', 'Initial coordinates must be finite.')
-  }
-
-  return issues.length === 0
 }
 
 function quantize(point: ToolpathCoordinate): ToolpathCoordinate | undefined {
@@ -108,7 +86,7 @@ function validateSegment(
 }
 
 /**
- * Checks toolpath integrity, not machine limits, clearances, or collision freedom.
+ * Checks generated path integrity, not machine start state, limits, clearances, or collisions.
  */
 export function validatePostprocessSafety(input: PostprocessSafetyInput): PostprocessSafetyResult {
   const issues: PostprocessorIssue[] = []
@@ -117,9 +95,7 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
     issues.push({ code: 'parameters-invalid', field: error.field, message: error.message })
   }
 
-  const safety = input.safety
-  const contextValid = validateContext(safety, issues)
-  if (!validation.valid || !contextValid) {
+  if (!validation.valid) {
     return { ok: false, issues }
   }
 
@@ -128,14 +104,8 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
   if (!expectedDepth || expectedDepth.z !== -parameters.depth) {
     issue(issues, 'depth-unrepresentable', 'Final depth must be exactly representable to three decimal places.')
   }
-  const initial = safety.initialPosition.position
-  if (initial.z < parameters.safeZ) {
-    issue(issues, 'initial-height-insufficient', 'The confirmed initial Z must be at or above safeZ.', undefined, initial)
-  }
-
-  let previous: ToolpathCoordinate | undefined = initial
-  // The actual starting position is not emitted or rounded by the postprocessor.
-  let quantizedPrevious: ToolpathCoordinate | undefined = initial
+  let previous: ToolpathCoordinate | undefined
+  let quantizedPrevious: ToolpathCoordinate | undefined
   let finalDepthCut = false
   let quantizedFinalDepthCut = false
 
@@ -158,7 +128,9 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
       validateSegment(previous, end, move, { parameters, issues, index, quantized: false })
       if (move.kind === 'linear' && previous.z === -parameters.depth && end.z === -parameters.depth &&
         (previous.x !== end.x || previous.y !== end.y)) finalDepthCut = true
-    } else {
+    } else if (index === 0 && move.kind === 'rapid' && end.z < parameters.retractZ) {
+      issue(issues, 'rapid-below-retract', 'Rapid motion must remain at or above retractZ.', index, end)
+    } else if (index > 0) {
       issue(issues, 'segment-start-unknown', 'Previous motion endpoint is not known.', index, end)
     }
 
@@ -171,7 +143,9 @@ export function validatePostprocessSafety(input: PostprocessSafetyInput): Postpr
         }
         if (move.kind === 'linear' && quantizedPrevious.z === -parameters.depth && rounded.z === -parameters.depth &&
           (quantizedPrevious.x !== rounded.x || quantizedPrevious.y !== rounded.y)) quantizedFinalDepthCut = true
-      } else {
+      } else if (index === 0 && move.kind === 'rapid' && rounded.z < parameters.retractZ) {
+        issue(issues, 'quantized-rapid-below-retract', 'Rapid motion must remain at or above retractZ.', index, rounded)
+      } else if (index > 0) {
         issue(issues, 'quantized-segment-start-unknown', 'Previous output endpoint is not known.', index, rounded)
       }
     }

@@ -8,9 +8,7 @@ const parameters = {
 }
 
 function plan() {
-  const result = createFacingPlan(parameters, {
-    initialX: '0', initialY: '0', initialZ: '10', initialConfirmed: true, accessVerified: true,
-  })
+  const result = createFacingPlan(parameters)
   if (!result.ok) throw new Error('Expected plan.')
   return result.plan
 }

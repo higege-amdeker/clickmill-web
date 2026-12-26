@@ -32,9 +32,6 @@ export function buildPostprocessInput(plan: FacingPlan, form: PostprocessForm): 
     input: {
       parameters: plan.parameters,
       toolpath: plan.toolpath,
-      safety: {
-        initialPosition: { coordinateSystem: 'work', position: plan.initialPosition, confirmed: true },
-      },
       options: {
         ...DEFAULT_GENERIC_GCODE_OPTIONS,
         outputSpindleCommands: form.spindleOn,
@@ -63,12 +60,8 @@ export function generateNc(plan: FacingPlan, form: PostprocessForm) {
     }
 
     function describeIssue(issue: PostprocessorIssue): string {
-      const fields: Record<string, string> = {
-        initialPosition: '初期位置',
-      }
-      const field = issue.field ? fields[issue.field] ?? issue.field : ''
+      const field = issue.field ?? ''
       const messages: Record<string, string> = {
-        'initial-position-unverified': '初期XYZ位置を確認してください。',
         'controller-command-unconfirmed': `制御装置の${field}対応を確認してください。`,
         'spindle-procedure-unconfirmed': '主軸準備手順の確認が必要です。',
         'external-spindle-unconfirmed': '外部での主軸管理の確認が必要です。',

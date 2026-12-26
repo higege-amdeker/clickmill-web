@@ -2,14 +2,11 @@ import type { FacingParameters } from '../models/FacingParameters'
 import type { Toolpath, ToolpathMove } from '../models/Toolpath'
 import type { ValidationError } from '../models/ValidationResult'
 import { validateFacing } from '../validation/validateFacing'
-import type { FacingGenerationOptions, FacingInitialState } from './facingGenerationOptions'
 import { calculateFacingGeometry, type FacingGeometry } from './facingGeometry'
 
 export interface FacingGenerationError {
   readonly code:
     | 'invalid-parameters'
-    | 'invalid-initial-state'
-    | 'initial-access-unverified'
     | 'geometry-unrepresentable'
   readonly message: string
   readonly validationErrors?: readonly ValidationError[]
@@ -26,15 +23,7 @@ export type FacingToolpathResult =
       readonly errors: readonly FacingGenerationError[]
     }
 
-const invalidInitialState = (state: FacingInitialState): boolean =>
-  !Number.isFinite(state.x) ||
-  !Number.isFinite(state.y) ||
-  !Number.isFinite(state.z)
-
-export function generateFacingToolpath(
-  parameters: FacingParameters,
-  options?: FacingGenerationOptions,
-): FacingToolpathResult {
+export function generateFacingToolpath(parameters: FacingParameters): FacingToolpathResult {
   const validation = validateFacing(parameters)
   if (!validation.valid) {
     return {
@@ -44,54 +33,6 @@ export function generateFacingToolpath(
           code: 'invalid-parameters',
           message: 'Facing parameters are invalid.',
           validationErrors: validation.errors,
-        },
-      ],
-    }
-  }
-
-  if (options === undefined) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'invalid-initial-state',
-          message: 'A known initial machine position is required; no implicit start is allowed.',
-        },
-      ],
-    }
-  }
-
-  if (invalidInitialState(options.initialState)) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'invalid-initial-state',
-          message: 'The initial machine position must contain finite coordinates.',
-        },
-      ],
-    }
-  }
-
-  if (options.initialState.z < parameters.safeZ) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'invalid-initial-state',
-          message: 'The initial machine Z must be at or above safeZ.',
-        },
-      ],
-    }
-  }
-
-  if (!options.initialState.accessVerified) {
-    return {
-      ok: false,
-      errors: [
-        {
-          code: 'initial-access-unverified',
-          message: 'Initial access and the travel corridor must be verified before motion generation.',
         },
       ],
     }
