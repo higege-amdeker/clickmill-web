@@ -18,7 +18,6 @@ const input: GenericFacingPostprocessorInput = {
   },
   options: { coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false },
   fileName: 'part',
-  controllerSupport: { G21: true, G90: true, G17: true, G0: true, G1: true, M2: true },
   spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: true },
 }
 
@@ -47,8 +46,7 @@ describe('postprocessFacing', () => {
   it('places spindle start before motions and stop after retraction', () => {
     const result = postprocessFacing({
       ...input,
-      options: { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true, controllerSpindleCommandsVerified: true },
-      controllerSupport: { ...input.controllerSupport, S: true, M3: true, M5: true },
+      options: { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true },
     })
     expect(result.ok).toBe(true)
     if (!result.ok) throw new Error('Expected successful postprocessing.')
@@ -59,29 +57,19 @@ describe('postprocessFacing', () => {
     expect(lines.at(-3)).toBe('G1 X22.000 Y-2.000 Z10.000 F100.000')
   })
 
-  it('requires all controller commands and spindle operation confirmations', () => {
-    for (const command of ['G21', 'G90', 'G17', 'G0', 'G1', 'M2'] as const) {
-      const result = postprocessFacing({ ...input, controllerSupport: { ...input.controllerSupport, [command]: false } })
-      expect(result.ok).toBe(false)
-      if (!result.ok) expect(result.issues).toContainEqual(expect.objectContaining({ code: 'controller-command-unconfirmed', field: command }))
-    }
+  it('requires spindle operation confirmations', () => {
     expect(postprocessFacing({ ...input, spindleOperation: { readinessProcedureConfirmed: false, externalManagementConfirmed: true } }).ok).toBe(false)
     expect(postprocessFacing({ ...input, spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: false } }).ok).toBe(false)
   })
 
   it('rejects spindle-on without each required condition', () => {
-    const on = { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true, controllerSpindleCommandsVerified: true }
-    const support = { ...input.controllerSupport, S: true, M3: true, M5: true }
+    const on = { ...input.options, outputSpindleCommands: true, spindleRpm: 12000, clockwiseSpindleConfirmed: true }
     for (const options of [
       { ...on, spindleRpm: undefined },
       { ...on, spindleRpm: 1.5 },
       { ...on, clockwiseSpindleConfirmed: false },
-      { ...on, controllerSpindleCommandsVerified: false },
     ]) {
-      expect(postprocessFacing({ ...input, options, controllerSupport: support }).ok).toBe(false)
-    }
-    for (const command of ['S', 'M3', 'M5'] as const) {
-      expect(postprocessFacing({ ...input, options: on, controllerSupport: { ...support, [command]: false } }).ok).toBe(false)
+      expect(postprocessFacing({ ...input, options }).ok).toBe(false)
     }
   })
 

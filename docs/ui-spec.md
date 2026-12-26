@@ -29,6 +29,6 @@ Interaction:
 ## v0.7 facing screen
 - Enter all facing parameters. Toolpath generation reports parameter validation errors when requested.
 - The XY preview shows the stock and tool-center paths; it is not a collision simulation. The displayed depths come from the generated path.
-- Confirm controller commands and spindle operation before requesting NC output. The application does not validate the machine's starting position, the first move from that position, machine limits, or clearances.
+- Confirm spindle operation before requesting NC output. Controller command compatibility, machine start position, the first move from that position, machine limits and clearances are not validated by the application.
 - Parameter or planning changes discard the toolpath and NC; other NC input changes discard the NC. Changing a value back does not restore old output.
 - Download uses only the current successful postprocessor result. Confirm controller compatibility and perform independent simulation and dry-run checks before machine use.

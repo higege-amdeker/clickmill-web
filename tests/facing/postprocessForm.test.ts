@@ -14,20 +14,19 @@ function plan() {
 }
 
 describe('postprocessor form integration', () => {
-  it('requires controller and spindle declarations before generating NC', () => {
+  it('requires spindle declarations before generating NC', () => {
     const value = emptyPostprocessForm()
     value.fileName = 'part'
     const result = generateNc(plan(), value)
     expect(result.ok).toBe(false)
     if (!result.ok) {
-      expect(result.errors).toContainEqual(expect.stringContaining('制御装置'))
       expect(result.errors).toContainEqual(expect.stringContaining('主軸'))
+      expect(result.errors).not.toContainEqual(expect.stringContaining('制御装置'))
     }
   })
 
   it('generates NC without machine setup declarations', () => {
     const value = emptyPostprocessForm()
-    value.controller = { G21: true, G90: true, G17: true, G0: true, G1: true, M2: true }
     value.readinessProcedureConfirmed = true
     value.externalManagementConfirmed = true
     value.fileName = 'part'

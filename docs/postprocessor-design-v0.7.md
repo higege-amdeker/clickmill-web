@@ -27,7 +27,6 @@ export interface GenericGCodeOptions {
   outputSpindleCommands: boolean;
   spindleRpm?: number;
   clockwiseSpindleConfirmed?: boolean;
-  controllerSpindleCommandsVerified?: boolean;
 }
 
 export type PostResult =
@@ -39,9 +38,9 @@ The actual project types must reconcile with existing `data-model.md` rather tha
 
 ## Validation stages
 1. Domain: finite positive dimensions, depth, feeds, stepOver <= toolDiameter, safeZ >= retractZ > 0.
-2. IR: ordered moves, known starting state, valid feeds, no XY rapid under retractZ, no unverified fixture-envelope traversal, verified external negative XY reach.
-3. Quantization: round to three decimals, normalize -0, reject moves collapsed by rounding when this changes cutting coverage or depth, recheck clearances and travel bounds.
-4. Spindle: optional mode checks and output ordering.
+2. IR: ordered moves, valid feeds and rapid-height rules. The first move's actual machine starting state and all controller compatibility are outside application validation.
+3. Quantization: round to three decimals, normalize -0 and reject moves collapsed by rounding when this changes cutting coverage or depth.
+4. Spindle: readiness and optional clockwise mode checks, plus output ordering.
 5. Serialize deterministically; avoid locale-dependent formatting.
 6. Mark generated output as generic draft unless the explicit machine profile and external review requirements are satisfied.
 
@@ -53,4 +52,4 @@ The actual project types must reconcile with existing `data-model.md` rather tha
 - `tests/`: pure unit tests and golden NC fixtures.
 
 ## Error policy
-Never silently repair unsafe motions or infer missing setup values. Return structured errors; no NC download on errors. When any input changes, invalidate the previously generated output.
+Never silently repair invalid toolpath motions. Return structured errors; no NC download on errors. When any input changes, invalidate the previously generated output. Controller compatibility must be independently confirmed before machine use.

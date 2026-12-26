@@ -36,7 +36,6 @@ function preparePlan() {
 function preparePostprocessSettings() {
   for (const label of [
     '主軸準備手順を確認しました', '主軸を外部で管理します',
-    ...['G21', 'G90', 'G17', 'G0', 'G1', 'M2'].map((command) => `${command} に対応`),
   ]) check(label)
   fill('NCファイル名', 'facing')
 }
@@ -69,6 +68,8 @@ describe('面出し画面の統合', () => {
     render(<App />)
     openGenerationSettings()
     expect(screen.queryByText('機械セットアップと安全確認')).toBeNull()
+    expect(screen.queryByText('制御装置の対応確認')).toBeNull()
+    expect(screen.queryByText('G21 に対応')).toBeNull()
     expect(screen.getByText(/開始時の移動は検証しません/)).toBeTruthy()
     expect(screen.queryByText('初期位置')).toBeNull()
     for (const label of [
@@ -113,12 +114,12 @@ describe('面出し画面の統合', () => {
     preparePostprocessSettings()
     generateNc()
     expect(ncText()).toMatch(/^G21 G90 G17\n/)
-    check('G21 に対応')
+    check('主軸準備手順を確認しました')
     expect(ncText()).toBe('')
     generateNc()
     expect(ncText()).toBe('')
-    expect(screen.getByRole('alert').textContent).toContain('G21')
-    check('G21 に対応')
+    expect(screen.getByRole('alert').textContent).toContain('主軸準備手順')
+    check('主軸準備手順を確認しました')
     expect(ncText()).toBe('')
     generateNc()
     expect(ncText()).not.toBe('')
@@ -142,7 +143,7 @@ describe('面出し画面の統合', () => {
     generateNc()
     expect(ncText()).toBe('')
     expect(screen.getByRole('alert')).toBeTruthy()
-    for (const label of ['時計回りM3を確認しました', '主軸指令の制御装置対応を確認しました', 'S に対応', 'M3 に対応', 'M5 に対応']) check(label)
+    check('時計回りM3を確認しました')
     generateNc()
     expect(ncText()).toContain('S8000 M3\n')
     expect(ncText()).toContain('M5\nM2\n')

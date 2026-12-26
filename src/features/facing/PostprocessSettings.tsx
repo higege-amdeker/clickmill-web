@@ -20,17 +20,10 @@ export function PostprocessSettings({ value, onChange }: Props) {
         {value.spindleOn && <>
           <label className="check"><input type="checkbox" checked={value.clockwiseConfirmed}
             onChange={(event) => onChange({ ...value, clockwiseConfirmed: event.target.checked })} /> 時計回りM3を確認しました</label>
-          <label className="check"><input type="checkbox" checked={value.spindleCommandsConfirmed}
-            onChange={(event) => onChange({ ...value, spindleCommandsConfirmed: event.target.checked })} /> 主軸指令の制御装置対応を確認しました</label>
         </>}
       </section>
       <section className="panel">
-        <h2>制御装置の対応確認</h2>
-        <p>対象制御装置で各指令の対応を確認してください。</p>
-        {(['G21', 'G90', 'G17', 'G0', 'G1', 'M2', ...(value.spindleOn ? ['S', 'M3', 'M5'] as const : [])] as const).map((command) => (
-          <label className="check" key={command}><input type="checkbox" checked={value.controller[command] === true}
-            onChange={(event) => onChange({ ...value, controller: { ...value.controller, [command]: event.target.checked } })} /> {command} に対応</label>
-        ))}
+        <h2>NC出力</h2>
         <div className="field"><label htmlFor="fileName">NCファイル名</label>
           <input id="fileName" type="text" value={value.fileName}
             onChange={(event) => onChange({ ...value, fileName: event.target.value })} /></div>

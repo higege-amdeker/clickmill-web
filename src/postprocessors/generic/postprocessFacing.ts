@@ -23,8 +23,8 @@ function serialize(toolpath: Toolpath, spindleSpeed: string | undefined): string
 }
 
 /**
- * Produces a generic draft after validating toolpath integrity and controller
- * support. The result is not proof of machine safety or spindle readiness.
+ * Produces a generic draft after validating toolpath integrity and spindle
+ * procedure. The result is not proof of machine safety or controller compatibility.
  */
 export function postprocessFacing(input: GenericFacingPostprocessorInput): PostprocessorResult {
   const issues: PostprocessorIssue[] = []
@@ -44,8 +44,7 @@ export function postprocessFacing(input: GenericFacingPostprocessorInput): Postp
   const options = input.options
   if (!options || options.coordinateDecimals !== 3 || options.fileExtension !== '.nc' ||
     typeof options.outputSpindleCommands !== 'boolean' ||
-    (options.clockwiseSpindleConfirmed !== undefined && typeof options.clockwiseSpindleConfirmed !== 'boolean') ||
-    (options.controllerSpindleCommandsVerified !== undefined && typeof options.controllerSpindleCommandsVerified !== 'boolean')) {
+    (options.clockwiseSpindleConfirmed !== undefined && typeof options.clockwiseSpindleConfirmed !== 'boolean')) {
     issues.push({ code: 'options-invalid', message: 'Generic postprocessor options are invalid.' })
   }
 
@@ -81,23 +80,13 @@ export function postprocessFacing(input: GenericFacingPostprocessorInput): Postp
   })
   if (!safetyResult.ok) return { ok: false, issues: safetyResult.issues }
 
-  for (const command of ['G21', 'G90', 'G17', 'G0', 'G1', 'M2'] as const) {
-    if (input.controllerSupport?.[command] !== true) {
-      issues.push({ code: 'controller-command-unconfirmed', field: command, message: `Controller support for ${command} must be confirmed.` })
-    }
-  }
   if (input.spindleOperation?.readinessProcedureConfirmed !== true) {
     issues.push({ code: 'spindle-procedure-unconfirmed', message: 'A spindle readiness procedure must be confirmed.' })
   }
 
   if (options.outputSpindleCommands) {
-    if (options.clockwiseSpindleConfirmed !== true || options.controllerSpindleCommandsVerified !== true) {
-      issues.push({ code: 'spindle-mode-unconfirmed', message: 'Clockwise spindle mode and controller support must be confirmed.' })
-    }
-    for (const command of ['S', 'M3', 'M5'] as const) {
-      if (input.controllerSupport?.[command] !== true) {
-        issues.push({ code: 'controller-command-unconfirmed', field: command, message: `Controller support for ${command} must be confirmed.` })
-      }
+    if (options.clockwiseSpindleConfirmed !== true) {
+      issues.push({ code: 'spindle-mode-unconfirmed', message: 'Clockwise spindle mode must be confirmed.' })
     }
   } else if (input.spindleOperation?.externalManagementConfirmed !== true) {
     issues.push({ code: 'external-spindle-unconfirmed', message: 'External spindle management must be confirmed when spindle commands are disabled.' })

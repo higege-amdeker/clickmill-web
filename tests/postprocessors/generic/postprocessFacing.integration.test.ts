@@ -18,10 +18,9 @@ function fixture(): GenericFacingPostprocessorInput {
     toolpath: generated.toolpath,
     options: {
       coordinateDecimals: 3, fileExtension: '.nc', outputSpindleCommands: false,
-      spindleRpm: 8000, clockwiseSpindleConfirmed: true, controllerSpindleCommandsVerified: true,
+      spindleRpm: 8000, clockwiseSpindleConfirmed: true,
     },
     fileName: 'facing',
-    controllerSupport: { G21: true, G90: true, G17: true, G0: true, G1: true, M2: true, S: true, M3: true, M5: true },
     spindleOperation: { readinessProcedureConfirmed: true, externalManagementConfirmed: true },
   }
 }
@@ -155,13 +154,13 @@ describe('facing generator to generic postprocessor integration', () => {
     expectFailure(invalidPath, 'rapid-downward')
   })
 
-  it('NC-016: rejects spindle ON when controller spindle support is absent', () => {
+  it('NC-016: generates spindle commands without controller compatibility declarations', () => {
     const value = fixture()
-    expectFailure({
+    const result = postprocessFacing({
       ...value,
       options: { ...value.options, outputSpindleCommands: true },
-      controllerSupport: { ...value.controllerSupport, M3: false },
-    }, 'controller-command-unconfirmed')
+    })
+    expectSuccess(result)
   })
 
   it('NC-018/020: rejects an insufficient final retract and never returns NC', () => {
@@ -171,7 +170,7 @@ describe('facing generator to generic postprocessor integration', () => {
     expectFailure({ ...value, toolpath: replaceMove(value.toolpath, index, { ...last, z: 5 }) }, 'final-height-insufficient')
   })
 
-  it('rejects invalid coordinates, feed, filename, spindle and controller', () => {
+  it('rejects invalid coordinates, feed, filename and spindle', () => {
     const value = fixture()
     for (const coordinate of [NaN, Infinity, -Infinity]) {
       expectFailure({ ...value, toolpath: replaceMove(value.toolpath, 0, { kind: 'rapid', x: coordinate, y: -2, z: 10 }) }, 'coordinate-invalid')
@@ -182,7 +181,6 @@ describe('facing generator to generic postprocessor integration', () => {
     expectFailure({ ...value, toolpath: { moves: [] } }, 'toolpath-empty')
     expectFailure({ ...value, fileName: '../part' }, 'filename-invalid')
     expectFailure({ ...value, options: { ...value.options, outputSpindleCommands: true, spindleRpm: 1.5 } }, 'spindle-speed-invalid')
-    expectFailure({ ...value, controllerSupport: { ...value.controllerSupport, G90: false } }, 'controller-command-unconfirmed')
   })
 
   it('rejects a cutting move that disappears when rounded', () => {
